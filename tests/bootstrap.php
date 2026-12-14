@@ -172,6 +172,12 @@ function get_permalink( $id ) {
 function wp_parse_url( $url, $component = -1 ) { return parse_url( $url, $component ); }
 function nocache_headers() { $GLOBALS['labt']['headers']['Cache-Control'] = 'no-cache, must-revalidate, max-age=0'; }
 function wp_redirect( $url, $status = 302 ) { throw new LABT_Test_Redirect( $url, $status ); }
+function wp_safe_redirect( $url, $status = 302, $by = '' ) { wp_redirect( $url, $status ); }
+/** Like core: same-host URLs pass, others get $fallback (filter allowed_redirect_hosts not modelled). */
+function wp_validate_redirect( $url, $fallback = '' ) {
+	$host = parse_url( $url, PHP_URL_HOST );
+	return ( ! $host || 'example.test' === $host ) ? $url : $fallback;
+}
 
 /** Mirrors WP_Query::is_page(): empty $page means "any page" (core behaviour). */
 function is_page( $page = '' ) {
@@ -263,6 +269,8 @@ class LABT_Test_WPDB {
 	public function esc_like( $text ) { return addcslashes( $text, '_%\\' ); }
 	/** MySQL's LIKE uses \ as escape character by default; SQLite needs it spelled out. */
 	private function mysql_like( $query ) {
+		// MySQL's SHOW INDEX (Key_name is column 2) → SQLite's index list.
+		$query = preg_replace( '/^SHOW INDEX FROM (\w+)$/', "SELECT '$1' AS tbl, 0 AS non_unique, name AS key_name FROM pragma_index_list('$1')", trim( $query ) );
 		return preg_replace( "/LIKE ('(?:[^']|'')*')/", "LIKE $1 ESCAPE '\\'", $query );
 	}
 	public function get_charset_collate() { return ''; }
@@ -303,11 +311,13 @@ class LABT_Test_WPDB {
 		$row = $this->pdo->query( $query )->fetch( PDO::FETCH_ASSOC );
 		return $row ?: null;
 	}
-	public function get_col( $query ) {
+	public function get_col( $query, $x = 0 ) {
 		$query = $this->mysql_like( $query );
-		return $this->pdo->query( $query )->fetchAll( PDO::FETCH_COLUMN );
+		return $this->pdo->query( $query )->fetchAll( PDO::FETCH_COLUMN, $x );
 	}
 	public function query( $query ) {
+		// MySQL's ALTER TABLE t DROP INDEX i → SQLite's DROP INDEX i.
+		$query = preg_replace( '/^ALTER TABLE \w+ DROP INDEX (\w+)$/', 'DROP INDEX $1', trim( $query ) );
 		return $this->pdo->exec( $query );
 	}
 	public function insert( $table, array $data, $format = null ) {
@@ -406,11 +416,13 @@ foreach ( array(
 }
 
 // Real classes under test.
+require LABT_PLUGIN_DIR . 'includes/functions.php';
 require LABT_PLUGIN_DIR . 'includes/countries.php';
 require LABT_PLUGIN_DIR . 'includes/class-labt-geo.php';
 require LABT_PLUGIN_DIR . 'includes/class-labt-activator.php';
 require LABT_PLUGIN_DIR . 'includes/class-labt-campaigns.php';
 require LABT_PLUGIN_DIR . 'includes/class-labt-settings.php';
+require LABT_PLUGIN_DIR . 'includes/class-labt-setup-form.php';
 require LABT_PLUGIN_DIR . 'includes/class-labt-history.php';
 require LABT_PLUGIN_DIR . 'includes/class-labt-winner.php';
 require LABT_PLUGIN_DIR . 'includes/class-labt-results.php';
@@ -482,3 +494,6 @@ function test( $name, callable $fn, $known_bug = null ) {
 function suite( $title ) {
 	fwrite( STDOUT, "\n$title\n" );
 }
+
+function wp_nonce_url( $url, $action = -1 ) { return $url . ( false === strpos( $url, '?' ) ? '?' : '&' ) . '_wpnonce=test'; }
+function admin_url( $p = "" ) { return "http://example.test/wp-admin/" . $p; }

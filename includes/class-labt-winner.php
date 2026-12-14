@@ -25,6 +25,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Sends Original visitors to a finished test's winner. See the file header for details.
+ */
 class LABT_Winner {
 
 	/** Option name. */

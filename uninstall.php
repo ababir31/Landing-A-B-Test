@@ -63,24 +63,14 @@ wp_clear_scheduled_hook( 'labt_geoip_update' );
 
 /*
  * Country database downloaded by the monthly DB-IP update
- * (wp-content/uploads/labt-geoip/). Plain PHP here: the plugin's classes
- * are not loaded during uninstall.
+ * (wp-content/uploads/labt-geoip/). The plugin's classes are not loaded
+ * during uninstall, so load the one that knows where the files are.
  */
-$labt_uploads = wp_upload_dir( null, false );
-if ( ! empty( $labt_uploads['basedir'] ) ) {
-	$labt_dir = rtrim( $labt_uploads['basedir'], '/\\' ) . '/labt-geoip';
-	if ( is_dir( $labt_dir ) ) {
-		foreach ( (array) scandir( $labt_dir ) as $labt_name ) {
-			if ( is_file( $labt_dir . '/' . $labt_name ) ) {
-				@unlink( $labt_dir . '/' . $labt_name ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink
-			}
-		}
-		@rmdir( $labt_dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
-	}
-}
+require_once __DIR__ . '/includes/class-labt-geoip-updater.php';
+LABT_GeoIP_Updater::delete_files();
 
 /*
- * Any transient settings_errors stashed by persist_admin_notices() just
+ * Any transient settings_errors stashed by LABT_Setup_Form just
  * before a redirect — typically consumed on the next admin pageview and
  * then gone, but on an "activate → delete without visiting admin" cycle
  * one could linger. Belt and braces.

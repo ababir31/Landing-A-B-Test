@@ -25,6 +25,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Statistics: who is ahead, confidence and the traffic split check. See the file header for details.
+ */
 class LABT_Results {
 
 	/** Visitors each version needs before any verdict. */

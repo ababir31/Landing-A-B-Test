@@ -45,10 +45,13 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Front end: sends visitors of the Original page to Variant A or B. See the file header for details.
+ */
 class LABT_Redirector {
 
 	// -------------------------------------------------------------------------
-	//  Cookie configuration
+	// Cookie configuration
 	// -------------------------------------------------------------------------
 
 	/** Prefix for the A/B sticky assignment cookie (suffixed by original id). */
@@ -64,7 +67,7 @@ class LABT_Redirector {
 	const COOKIE_TTL_GEO = 21600; // 6 * 60 * 60
 
 	// -------------------------------------------------------------------------
-	//  Hook registration
+	// Hook registration
 	// -------------------------------------------------------------------------
 
 	/**
@@ -75,7 +78,7 @@ class LABT_Redirector {
 	 */
 	public static function register_hooks() {
 		// Priority 1: we want to run BEFORE anything that would start sending
-		// output (and therefore headers), because wp_redirect() can only set
+		// output (and therefore headers), because a redirect can only set
 		// headers before the body begins.
 		add_action( 'template_redirect', array( __CLASS__, 'maybe_redirect_to_variant' ), 1 );
 
@@ -85,25 +88,25 @@ class LABT_Redirector {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Admin preview (Phase 6)
+	// Admin preview (Phase 6)
 	// -------------------------------------------------------------------------
-	//  Two query parameters, accepted ONLY for logged-in users who can
-	//  manage_options. They let the admin preview a specific variant or
-	//  pretend to be a visitor from a specific country, without having to
-	//  flip VPNs or clear cookies.
+	// Two query parameters, accepted ONLY for logged-in users who can
+	// manage_options. They let the admin preview a specific variant or
+	// pretend to be a visitor from a specific country, without having to
+	// flip VPNs or clear cookies.
 	//
-	//    ?lab_preview_variant=a|b    — force the chosen variant regardless
-	//                                  of method / cookie / country.
-	//    ?lab_preview_country=XX     — pretend the visitor's resolved
-	//                                  country is XX (geo mode only).
+	// ?lab_preview_variant=a|b    — force the chosen variant regardless
+	// of method / cookie / country.
+	// ?lab_preview_country=XX     — pretend the visitor's resolved
+	// country is XX (geo mode only).
 	//
-	//  Important properties:
-	//    - No preview event is ever recorded in LABT_Analytics. This is
-	//      testing traffic, not real traffic.
-	//    - No cookies are set or read for previews. Each preview request
-	//      starts from a clean slate.
-	//    - Non-admin visitors can set the query args too — they're just
-	//      ignored, because the helpers below gate on current_user_can().
+	// Important properties:
+	// - No preview event is ever recorded in LABT_Analytics. This is
+	// testing traffic, not real traffic.
+	// - No cookies are set or read for previews. Each preview request
+	// starts from a clean slate.
+	// - Non-admin visitors can set the query args too — they're just
+	// ignored, because the helpers below gate on current_user_can().
 	// -------------------------------------------------------------------------
 
 	/**
@@ -115,10 +118,12 @@ class LABT_Redirector {
 		if ( ! is_user_logged_in() || ! current_user_can( 'manage_options' ) ) {
 			return '';
 		}
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only preview switch for admins (capability checked above); it changes nothing.
 		if ( empty( $_GET['lab_preview_variant'] ) ) {
 			return '';
 		}
 		$value = strtolower( sanitize_text_field( wp_unslash( $_GET['lab_preview_variant'] ) ) );
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		return ( 'a' === $value || 'b' === $value ) ? $value : '';
 	}
 
@@ -132,16 +137,18 @@ class LABT_Redirector {
 		if ( ! is_user_logged_in() || ! current_user_can( 'manage_options' ) ) {
 			return '';
 		}
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only preview switch for admins (capability checked above); it changes nothing.
 		if ( empty( $_GET['lab_preview_country'] ) ) {
 			return '';
 		}
 		$value = strtoupper( sanitize_text_field( wp_unslash( $_GET['lab_preview_country'] ) ) );
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		// Must be exactly two ASCII letters.
 		return preg_match( '/^[A-Z]{2}$/', $value ) ? $value : '';
 	}
 
 	// -------------------------------------------------------------------------
-	//  Main entry point
+	// Main entry point
 	// -------------------------------------------------------------------------
 
 	/**
@@ -175,9 +182,9 @@ class LABT_Redirector {
 		$variant_b   = (int) $options['variant_b_page_id'];
 
 		// Note on original_id:
-		//   >  0  = a real page ID
-		//   == 0  = the site's home page (special-cased in the admin UI)
-		//   <  0  = "unset" sentinel from the admin picker
+		// >  0  = a real page ID
+		// == 0  = the site's home page (special-cased in the admin UI)
+		// <  0  = "unset" sentinel from the admin picker.
 		if ( $original_id < 0 || $variant_a <= 0 || $variant_b <= 0 ) {
 			return;
 		}
@@ -217,10 +224,7 @@ class LABT_Redirector {
 		if ( '' !== $preview_variant ) {
 			$target_id  = ( 'a' === $preview_variant ) ? $variant_a : $variant_b;
 			$target_url = self::build_target_url( $target_id );
-			if ( $target_url ) {
-				wp_redirect( $target_url, 302 );
-				exit;
-			}
+			self::redirect( $target_url );
 			return;
 		}
 
@@ -235,13 +239,7 @@ class LABT_Redirector {
 			return;
 		}
 
-		$target_url = self::build_target_url( $target_id );
-		if ( ! $target_url ) {
-			return;
-		}
-
-		wp_redirect( $target_url, 302 );
-		exit;
+		self::redirect( self::build_target_url( $target_id ) );
 	}
 
 	/**
@@ -266,15 +264,31 @@ class LABT_Redirector {
 		// the Original unreachable for returning visitors once this is
 		// switched off.
 		self::prevent_caching();
-		$target_url = self::build_target_url( $target_id );
-		if ( $target_url ) {
-			wp_redirect( $target_url, 302 );
-			exit;
+		self::redirect( self::build_target_url( $target_id ) );
+	}
+
+	/**
+	 * Sends the visitor to $url with a 302 and stops, but only when the URL
+	 * is on this site (or a host allowed by the allowed_redirect_hosts
+	 * filter). Otherwise it does nothing and the visitor stays on the
+	 * Original, instead of wp_safe_redirect()'s fallback to wp-admin.
+	 *
+	 * A 302, never a 301: browsers keep 301s forever, which would make the
+	 * Original unreachable for returning visitors after the test.
+	 *
+	 * @param string $url Target URL ('' = no redirect).
+	 */
+	private static function redirect( $url ) {
+		$url = ( '' === (string) $url ) ? '' : wp_validate_redirect( $url, '' );
+		if ( '' === $url ) {
+			return;
 		}
+		wp_safe_redirect( $url, 302, 'Landing A/B Test' );
+		exit;
 	}
 
 	// -------------------------------------------------------------------------
-	//  Redirect helpers
+	// Redirect helpers
 	// -------------------------------------------------------------------------
 
 	/**
@@ -291,7 +305,7 @@ class LABT_Redirector {
 	 *     carrying page_id=2 over would send the visitor back → loop.
 	 *
 	 * The raw QUERY_STRING is used (not $_GET) so values keep their exact
-	 * original encoding. wp_redirect() sanitizes the final Location header.
+	 * original encoding. wp_safe_redirect() sanitizes the final Location header.
 	 *
 	 * @param int $target_id Variant page ID.
 	 * @return string|false Absolute URL, or false if the page has no permalink.
@@ -303,7 +317,7 @@ class LABT_Redirector {
 		}
 
 		$raw = isset( $_SERVER['QUERY_STRING'] )
-			? (string) wp_unslash( $_SERVER['QUERY_STRING'] ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- passed through wp_redirect()'s sanitizer.
+			? (string) wp_unslash( $_SERVER['QUERY_STRING'] ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- passed through wp_safe_redirect()'s sanitizer.
 			: '';
 		if ( '' === $raw ) {
 			return $url;
@@ -354,8 +368,8 @@ class LABT_Redirector {
 	 * which CDNs (Cloudflare, Fastly) and browsers respect.
 	 *
 	 * Note: if a cache serves the Original page BEFORE WordPress runs, this
-	 * code never executes — the admin still has to exclude the page once
-	 * (the Phase 5 dashboard will warn about that).
+	 * code never executes; the admin still has to exclude the page from
+	 * that cache once.
 	 */
 	private static function prevent_caching() {
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
@@ -365,7 +379,7 @@ class LABT_Redirector {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Strategies
+	// Strategies
 	// -------------------------------------------------------------------------
 
 	/**
@@ -399,18 +413,18 @@ class LABT_Redirector {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Assignment cookie: "<variant>.<visitor id>"
+	// Assignment cookie: "<variant>.<visitor id>"
 	// -------------------------------------------------------------------------
 	//
-	//  Format: "a.3f9c0d1e2b4a5c6d" — the variant letter, a dot, and a random
-	//  16-hex visitor ID generated on the first assignment. The visitor ID is
-	//  what analytics uses to tell visitors apart (hashed with the site salt),
-	//  so two people on the same network with the same phone model are no
-	//  longer merged into one.
+	// Format: "a.3f9c0d1e2b4a5c6d" — the variant letter, a dot, and a random
+	// 16-hex visitor ID generated on the first assignment. The visitor ID is
+	// what analytics uses to tell visitors apart (hashed with the site salt),
+	// so two people on the same network with the same phone model are no
+	// longer merged into one.
 	//
-	//  Legacy format (≤ 2.0.2): just "a" or "b". Still accepted; those
-	//  visitors keep the old IP + User-Agent identity until the cookie
-	//  expires, so their assignment and conversion still match up.
+	// Legacy format (≤ 2.0.2): just "a" or "b". Still accepted; those
+	// visitors keep the old IP + User-Agent identity until the cookie
+	// expires, so their assignment and conversion still match up.
 	// -------------------------------------------------------------------------
 
 	/**
@@ -426,7 +440,10 @@ class LABT_Redirector {
 				'visitor_id' => isset( $m[2] ) ? $m[2] : '',
 			);
 		}
-		return array( 'variant' => '', 'visitor_id' => '' );
+		return array(
+			'variant'    => '',
+			'visitor_id' => '',
+		);
 	}
 
 	/**
@@ -494,106 +511,102 @@ class LABT_Redirector {
 	 * @return int Target page ID, or 0 to mean "no redirect".
 	 */
 	private static function choose_variant_by_geo( array $options ) {
-		$original_id    = (int) $options['original_page_id'];
-		$country_cookie = self::COOKIE_PREFIX_GEO . self::cookie_key();
+		$original_id = (int) $options['original_page_id'];
+		$preview     = self::get_admin_preview_country();
 
-		// Track whether we JUST resolved the country in this request. The
-		// analytics assignment is recorded only on this "first visit per
-		// 6-hour geo cookie" moment — subsequent visits short-circuit here
-		// and shouldn't log a new row.
-		$country_just_resolved = false;
+		// The assignment is recorded only when the country was looked up in
+		// THIS request (first visit per 6-hour country cookie). Later visits
+		// and admin previews record nothing.
+		$just_resolved = false;
 
-		// --- Resolve $country_code via one of three sources ---
-		$preview_country = self::get_admin_preview_country();
-		if ( '' !== $preview_country ) {
-			// Admin preview short-circuit — pretend the visitor is from
-			// this country. No cookies, no database lookup, no analytics.
-			$country_code = $preview_country;
+		if ( '' !== $preview ) {
+			// Admin preview: pretend to be from this country. No cookies,
+			// no lookup, nothing recorded.
+			$country = $preview;
 		} else {
-			$country_code = isset( $_COOKIE[ $country_cookie ] )
-				? sanitize_text_field( wp_unslash( $_COOKIE[ $country_cookie ] ) )
-				: '';
-
-			// Only trust a well-formed ISO code. Anything else (edited by
-			// hand, truncated, from an old plugin version) is treated as
-			// "no cached country" and resolved again from the IP.
-			if ( ! preg_match( '/^[A-Z]{2}$/', $country_code ) ) {
-				$country_code = '';
-			}
-
-			if ( '' === $country_code ) {
-				// The admin's trusted-proxy mode controls which header,
-				// if any, get_client_ip() is allowed to read. Default is
-				// 'direct' when the option isn't set (upgrades from < 1.3.0).
-				$trusted_mode = isset( $options['trusted_proxy_header'] )
-					? (string) $options['trusted_proxy_header']
-					: 'direct';
-
-				$country_code = LABT_Geo::resolve_country( $trusted_mode );
-				if ( '' === $country_code ) {
-					// Lookup failed entirely — no caching, no redirect. We don't
-					// want to cache a "failed" result, because a transient DB
-					// read error shouldn't disable geo targeting for 6 hours.
-					// Counted as an Original ('o') visitor with no country, so
-					// the admin can see how many visitors couldn't be located.
+			$country = self::cached_country();
+			if ( '' === $country ) {
+				$country = LABT_Geo::resolve_country( (string) $options['trusted_proxy_header'] );
+				if ( '' === $country ) {
+					// Lookup failed: no cookie (a passing database error must
+					// not switch targeting off for 6 hours) and no redirect.
+					// Counted as 'o' without a country, so Analytics shows how
+					// many visitors couldn't be located.
 					LABT_Analytics::record_assignment( $original_id, 'o', null );
 					return 0;
 				}
-				self::set_cookie( $country_cookie, $country_code, self::COOKIE_TTL_GEO );
-				$country_just_resolved = true;
+				self::set_cookie( self::COOKIE_PREFIX_GEO . self::cookie_key(), $country, self::COOKIE_TTL_GEO );
+				$just_resolved = true;
 			}
 		}
 
-		// --- Resolve the variant from $country_code ---
-		// Strict comparison matters: in_array() with loose comparison can
-		// match "0" against 0 in exotic cases, causing false positives.
-		$target_id = 0;
-		$variant   = '';
-		if ( in_array( $country_code, $options['variant_a_countries'], true ) ) {
-			$target_id = (int) $options['variant_a_page_id'];
-			$variant   = 'a';
-		} elseif ( in_array( $country_code, $options['variant_b_countries'], true ) ) {
-			$target_id = (int) $options['variant_b_page_id'];
-			$variant   = 'b';
+		list( $variant, $target_id ) = self::variant_for_country( $country, $options );
+
+		if ( '' !== $variant && '' === $preview ) {
+			self::remember_variant( $variant );
+		}
+		if ( $just_resolved ) {
+			// A country on neither list is recorded as 'o' (stayed on the
+			// Original), so Analytics can show how much traffic the test
+			// leaves out. LABT_Analytics also dedupes per visitor.
+			LABT_Analytics::record_assignment( $original_id, '' !== $variant ? $variant : 'o', $country );
 		}
 
-		// Remember which variant this visitor was sent to, in the same
-		// cookie Random mode uses. The [landing_ab_conversion] shortcode
-		// reads ONLY this cookie, so without it Geo campaigns could never
-		// record a conversion. Skipped in admin preview (no cookies there).
-		//
-		// This happens BEFORE recording the assignment: the visitor ID in
-		// this cookie is the visitor's analytics identity.
-		if ( '' !== $variant && '' === $preview_country ) {
-			$current = self::get_assignment();
-			if ( $current['variant'] !== $variant ) {
-				$visitor_id = ( '' !== $current['visitor_id'] ) ? $current['visitor_id'] : self::new_visitor_id();
-				self::write_assignment( $variant, $visitor_id );
-			}
-		}
-
-		// Record the assignment only on the first resolution for this
-		// visitor's 6-hour geo cookie window. LABT_Analytics also dedupes
-		// by visitor identity so repeated expiries of the geo cookie for
-		// the same browser still produce a single row per campaign.
-		//
-		// Note: preview requests always land here with
-		// $country_just_resolved === false, so we never log them.
-		//
-		// A country on neither list is recorded as 'o' (stayed on the
-		// Original), so the dashboard can show how much traffic the test
-		// leaves out.
-		if ( $country_just_resolved ) {
-			LABT_Analytics::record_assignment( $original_id, '' !== $variant ? $variant : 'o', $country_code );
-		}
-
-		// $target_id === 0 means "country not on either list" — the caller
-		// interprets that as "serve the Original page".
+		// 0 = country on neither list: the caller serves the Original.
 		return $target_id;
 	}
 
+	/**
+	 * The country saved in this visitor's 6-hour country cookie, or '' when
+	 * there is none. Anything but two capital letters (edited by hand,
+	 * truncated, from an old version) counts as none.
+	 *
+	 * @return string ISO 3166-1 alpha-2 code or ''.
+	 */
+	private static function cached_country() {
+		$name  = self::COOKIE_PREFIX_GEO . self::cookie_key();
+		$value = isset( $_COOKIE[ $name ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ $name ] ) ) : '';
+		return preg_match( '/^[A-Z]{2}$/', $value ) ? $value : '';
+	}
+
+	/**
+	 * Which variant a country is sent to. Variant A's list is checked first,
+	 * so a country on both lists goes to A.
+	 *
+	 * @param string $country ISO code.
+	 * @param array  $options Plugin options.
+	 * @return array{0: string, 1: int} Variant ('a', 'b' or '' for neither) and its page ID (0 for neither).
+	 */
+	private static function variant_for_country( $country, array $options ) {
+		// Strict in_array(): loose comparison can match "0" against 0.
+		if ( in_array( $country, $options['variant_a_countries'], true ) ) {
+			return array( 'a', (int) $options['variant_a_page_id'] );
+		}
+		if ( in_array( $country, $options['variant_b_countries'], true ) ) {
+			return array( 'b', (int) $options['variant_b_page_id'] );
+		}
+		return array( '', 0 );
+	}
+
+	/**
+	 * Saves the variant in the same assignment cookie Random mode uses. The
+	 * conversion shortcode reads only that cookie, so without it country
+	 * tests could never count a conversion. The visitor ID in it is the
+	 * visitor's analytics identity, so it is written before the assignment
+	 * is recorded, and kept when the variant changes.
+	 *
+	 * @param string $variant 'a' or 'b'.
+	 */
+	private static function remember_variant( $variant ) {
+		$current = self::get_assignment();
+		if ( $current['variant'] !== $variant ) {
+			$visitor_id = ( '' !== $current['visitor_id'] ) ? $current['visitor_id'] : self::new_visitor_id();
+			self::write_assignment( $variant, $visitor_id );
+		}
+	}
+
 	// -------------------------------------------------------------------------
-	//  Public cookie API (used by the Settings class)
+	// Public cookie API (used by the Settings class)
 	// -------------------------------------------------------------------------
 
 	/**
@@ -627,7 +640,7 @@ class LABT_Redirector {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Low-level cookie helpers
+	// Low-level cookie helpers
 	// -------------------------------------------------------------------------
 
 	/**

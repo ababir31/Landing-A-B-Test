@@ -207,7 +207,7 @@ rm -f "$J1" "$J2"
 # Runs the real Settings logic (the same code the Save / Start / Stop
 # buttons call) against MySQL. Campaigns created here are removed at the end.
 echo; echo "Campaign lifecycle (real database)"
-LC='$save = function ( $c = array(), $t = "", $m = "new" ) { return LABT_Settings::apply_campaign_changes( array_merge( LABT_Settings::get_options(), $c ), $t, $m ); };
+LC='$save = function ( $c = array(), $t = "", $m = "new" ) { return LABT_Setup_Form::apply_campaign_changes( array_merge( LABT_Settings::get_options(), $c ), $t, $m ); };
 $st = function ( $id ) { $c = LABT_Campaigns::get( $id ); return $c ? $c["status"] : "none"; };'
 # campaign_id 0 = act like a site with no test yet, so the round-trip runs on
 # brand-new campaigns (removed at the end) and never touches existing ones.
@@ -254,7 +254,7 @@ LABT_Analytics::get_stats( $id, 0 );
 wp_set_current_user( 1 ); ob_start(); LABT_Settings::render_settings_page(); $html = ob_get_clean();
 echo false !== strpos( $html, "id=\"lab-stop-dialog\"" ) && false !== strpos( $html, "name=\"lab_winner\"" ) ? "dialog " : "no-dialog ";
 LABT_Campaigns::update( $id, array( "notes" => "kept" ) );
-$post( array( "LABT_Settings", "handle_save_settings" ), LABT_Settings::NONCE_ACTION, array_merge(
+$post( array( "LABT_Setup_Form", "handle_save" ), LABT_Settings::NONCE_ACTION, array_merge(
   array( "lab_toggle" => "stop", "lab_winner" => "b", "lab_notes" => "" ),
   array( "landing_ab_test_options" => LABT_Settings::get_options() ) ) );
 $c = LABT_Campaigns::get( $id );
@@ -309,7 +309,7 @@ result "Analytics opens on the whole test" "$(is "$got" "whole")" "" "got '$got'
 configure '"campaign_active":0,"campaign_id":0,"cookie_key":""'
 WIN_ID=$(wp_cli eval "$LC"'
 $id = $save( array( "campaign_name" => "e2e winner" ), "start" )["campaign_id"];
-LABT_Settings::apply_campaign_changes( LABT_Settings::get_options(), "stop", "new", array( "winner" => "b", "notes" => null, "apply" => true ) );
+LABT_Setup_Form::apply_campaign_changes( LABT_Settings::get_options(), "stop", "new", array( "winner" => "b", "notes" => null, "apply" => true ) );
 echo $id;')
 loc=$(location "$ORIG_URL?utm_source=e2e")
 result "winner applied: Original → Variant B, query string kept" "$(is "$loc" "${B_URL}?utm_source=e2e")" "" "got '$loc'"
@@ -342,12 +342,26 @@ configure '"redirection_method":"geo","trusted_proxy_header":"direct"'
 result "direct mode ignores a forged CF-IPCountry header" "$(is "$(location "$ORIG_URL" -H 'CF-IPCountry: US')" "")"
 
 out=$(wp_cli eval "$POST"'
-$form = function ( $extra ) use ( $post ) { return $post( array( "LABT_Settings", "handle_save_settings" ), LABT_Settings::NONCE_ACTION, array_merge( array( "landing_ab_test_options" => LABT_Settings::get_options(), "lab_geoip_form" => "1" ), $extra ) ); };
+$form = function ( $extra ) use ( $post ) { return $post( array( "LABT_Setup_Form", "handle_save" ), LABT_Settings::NONCE_ACTION, array_merge( array( "landing_ab_test_options" => LABT_Settings::get_options(), "lab_geoip_form" => "1" ), $extra ) ); };
 $form( array( "lab_geoip_auto" => "1" ) );
 echo LABT_GeoIP_Updater::is_enabled() ? "on" : "off", "+", wp_next_scheduled( "labt_geoip_update" ) ? "scheduled" : "none", " ";
 $form( array() );
 echo LABT_GeoIP_Updater::is_enabled() ? "on" : "off", "+", wp_next_scheduled( "labt_geoip_update" ) ? "scheduled" : "none";')
 result "Test Setup form: ticking monthly updates schedules the check; unticking removes it" "$(is "$out" "on+scheduled off+none")" "" "got '$out'"
+
+out=$(wp_cli eval "$POST"'
+$form = function ( $extra ) use ( $post ) { return $post( array( "LABT_Setup_Form", "handle_save" ), LABT_Settings::NONCE_ACTION, array_merge( array( "landing_ab_test_options" => LABT_Settings::get_options(), "lab_geoip_form" => "1" ), $extra ) ); };
+$state = function () { return ( LABT_GeoIP_Updater::is_enabled() ? "on" : "off" ) . "+" . ( wp_next_scheduled( "labt_geoip_update" ) ? "scheduled" : "none" ); };
+LABT_GeoIP_Updater::set_enabled( true );
+wp_clear_scheduled_hook( "labt_geoip_update" );                        // what deactivation does
+echo $state(), " ";
+do_action( "activate_" . plugin_basename( LABT_PLUGIN_FILE ) );        // the real activation hook
+echo $state(), " ";
+wp_clear_scheduled_hook( "labt_geoip_update" );
+$form( array( "lab_geoip_auto" => "1" ) );                              // save with the box still ticked
+echo $state();
+LABT_GeoIP_Updater::set_enabled( false );')
+result "after deactivation, reactivating or re-saving brings the monthly update check back" "$(is "$out" "on+none on+scheduled on+scheduled")" "" "got '$out'"
 
 out=$(wp_cli eval 'require_once ABSPATH . "wp-admin/includes/class-wp-screen.php"; require_once ABSPATH . "wp-admin/includes/screen.php"; require_once ABSPATH . "wp-admin/includes/misc.php"; require_once ABSPATH . "wp-admin/includes/class-wp-privacy-policy-content.php";
 $GLOBALS["current_screen"] = WP_Screen::get( "dashboard" ); $GLOBALS["wp_actions"]["admin_init"] = 1;
@@ -453,6 +467,29 @@ $r[] = preg_match( "#<h3 id=\"lab-verdict-title\"#", $hh ) ? "history-h3" : "his
 $r[] = false !== strpos( $hh, "Export raw data (CSV)" ) ? "history-export" : "history-no-export";
 echo implode( " ", $r ), " ", $errs ? implode( "|", $errs ) : "clean";')
 result "time range applies on change, page links open in a new tab, export label, panel heading level per page" "$(is "$out" "autosubmit export links verdict-h2 history-h3 history-export clean")" "" "got '$out'"
+
+# ---------------------------------------- Phase 13: form handlers wiring
+echo; echo "Form handlers"
+out=$(wp_cli eval '
+echo has_action( "admin_post_landing_ab_test_save", array( "LABT_Setup_Form", "handle_save" ) ) ? "save " : "no-save ";
+echo has_action( "admin_post_landing_ab_test_reset_my_cookies", array( "LABT_Setup_Form", "handle_reset_my_cookies" ) ) ? "reset " : "no-reset ";
+echo has_action( "admin_post_landing_ab_test_toggle" ) ? "legacy-toggle" : "no-legacy";')
+result "Save and Reset my cookies go to LABT_Setup_Form; the old toggle action is gone" "$(is "$out" "save reset no-legacy")" "" "got '$out'"
+
+# ---------------------------------------- Phase 14: schema 2.1 indexes
+echo; echo "Database: schema 2.1"
+IDX='global $wpdb; $idx = function () use ( $wpdb ) { $k = array_unique( $wpdb->get_col( "SHOW INDEX FROM {$wpdb->prefix}landing_ab_events", 2 ) ); sort( $k ); return implode( ",", $k ); };'
+out=$(wp_cli eval "$IDX"'echo get_option( "landing_ab_test_schema_version" ), " ", $idx();')
+result "this site was upgraded on its first request: schema 2.1, only the two indexes in use" "$(is "$out" "2.1 PRIMARY,campaign_time,visitor_cmp")" "" "got '$out'"
+out=$(wp_cli eval "$IDX"'
+$t = "{$wpdb->prefix}landing_ab_events";
+$wpdb->query( "ALTER TABLE $t ADD KEY created_at (created_at), ADD KEY visitor_campaign (visitor_hash, original_page_id)" );
+update_option( "landing_ab_test_schema_version", "2.0" );
+$before = $idx(); $rows = $wpdb->get_var( "SELECT COUNT(*) FROM $t" );
+LABT_Activator::maybe_install();
+echo $before === "PRIMARY,campaign_time,created_at,visitor_campaign,visitor_cmp" ? "old-shape " : "? ", $idx(), " ", get_option( "landing_ab_test_schema_version" ), " ", $rows === $wpdb->get_var( "SELECT COUNT(*) FROM $t" ) ? "rows-kept" : "ROWS-CHANGED";
+LABT_Activator::install(); echo " again:", $idx();')
+result "2.0 → 2.1 upgrade drops the old indexes, keeps every row, and is safe to run twice" "$(is "$out" "old-shape PRIMARY,campaign_time,visitor_cmp 2.1 rows-kept again:PRIMARY,campaign_time,visitor_cmp")" "" "got '$out'"
 
 # -------------------------------------------------------- Home Page as Original
 echo; echo "Home Page as Original"

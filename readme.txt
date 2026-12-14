@@ -4,7 +4,7 @@ Tags: ab testing, landing page, split test, conversion, geo location
 Requires at least: 5.3
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 2.9.0
+Stable tag: 2.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,32 @@ If you change the pages, the split method or (by country) the countries, you cho
 4. History: every test with its results, winner and notes.
 
 == Changelog ==
+
+= 2.10.0 =
+
+Performance, and a fix for older PHP.
+
+* Fix: on PHP 7.3 to 8.0 the plugin stopped the whole site with a fatal error ("Composer detected issues in your platform"), although it says it supports PHP 7.3. The bundled GeoIP2 library needed PHP 8.1. The plugin now uses only MaxMind's small DB reader, which works on PHP 7.2 and later. Country lookups give exactly the same results (checked on 22,000 addresses) and are about a third faster.
+* Faster: the visits table keeps two indexes instead of five. Every visit is recorded with fewer writes, and in tests with 300,000 visits loading was twice as fast, deleting a test twice as fast and the 7-day results and CSV export noticeably quicker. The change runs once, automatically, on the first page load after updating. No data changes.
+* Smaller: about 470 KB less library code in the plugin.
+* Translations load the standard WordPress way (language packs), with no extra work on each page load.
+
+= 2.9.2 =
+
+Maintenance: easier to read code, no change to how the plugin works.
+
+* Code: the Save, Start and Stop handling has its own class, and the longest functions are split into small named steps.
+* Code: one shared check for administrator permission and security token on every form and download.
+* Removed: an old Start/Stop form handler the screens no longer use.
+* Developers: a phpcs.xml.dist ruleset (WordPress-Extra, WordPress-Docs, PHP 7.3 compatibility) is included in the source.
+
+= 2.9.1 =
+
+Maintenance.
+
+* Fix: the monthly country database update stopped after the plugin was deactivated and reactivated, while Test Setup still showed it as on. Reactivating, or saving Test Setup, now brings it back.
+* Hardening: visitors are only ever redirected to addresses on this site. If a variant's address points somewhere else, the visitor stays on the Original.
+* Code follows the WordPress Coding Standards (WordPress-Extra and WordPress-Docs) with no warnings. No change to screens or data.
 
 = 2.9.0 =
 
@@ -303,6 +329,15 @@ This is a significant refactor-and-features release. **Breaking change for sites
 * Initial release with sticky A/B testing functionality.
 
 == Upgrade Notice ==
+
+= 2.10.0 =
+Fixes a site-wide fatal error on PHP 7.3 to 8.0 and speeds up visit recording. The visits table's indexes are updated once, automatically (no data changes); on very large tables this takes a moment, so back up first as with any update that changes tables.
+
+= 2.9.2 =
+Code clean-up only. No change to screens, settings or data.
+
+= 2.9.1 =
+Fixes the monthly country database update not resuming after reactivation. No database changes.
 
 = 2.9.0 =
 Analytics polish: Variant B is orange instead of red, the time range applies straight away, and card page names link to the page. No database changes.

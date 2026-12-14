@@ -1,5 +1,17 @@
 {
+    "name": "labt/landing-ab-test",
+    "description": "Landing A/B Test WordPress plugin. Only the MaxMind DB reader is needed, to read the bundled DB-IP country database.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
     "require": {
-        "geoip2/geoip2": "~3.0"
+        "php": ">=7.3",
+        "maxmind-db/reader": "^1.11"
+    },
+    "config": {
+        "platform": {
+            "php": "7.3.0"
+        },
+        "platform-check": false,
+        "optimize-autoloader": true
     }
 }

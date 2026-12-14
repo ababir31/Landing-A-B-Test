@@ -5,18 +5,18 @@
  * -----------------------------------------------------------------------------
  *  What this class owns
  * -----------------------------------------------------------------------------
- *  Everything wp-admin-side:
- *    - Registering the top-level menu
+ *  The Test Setup screen and the plugin's settings option:
+ *    - Registering the menu (Test Setup, Analytics, History)
  *    - Registering the single option with the Settings API (for sanitization)
- *    - Handling the two admin-post form submissions (save + toggle)
- *    - Enqueuing the admin stylesheet with filemtime() cache-busting
- *    - Rendering the settings page via view templates
- *    - Providing public helpers (get_options, label_for_page) used by both
- *      the view templates and the frontend Redirector
+ *    - The settings option: defaults, get_options(), sanitize_options()
+ *    - Enqueuing the admin CSS / JS with filemtime() cache-busting
+ *    - Rendering the Test Setup screen via view templates
+ *    - Shared admin helpers (page labels, help tips)
  *
  * -----------------------------------------------------------------------------
  *  What this class does NOT own
  * -----------------------------------------------------------------------------
+ *  - Save / Start / Stop form posts       → LABT_Setup_Form
  *  - Frontend redirect logic              → LABT_Redirector
  *  - Country data                         → includes/countries.php
  *  - IP / country lookup                  → LABT_Geo
@@ -24,9 +24,8 @@
  * -----------------------------------------------------------------------------
  *  Stability notes — DO NOT change these without a migration
  * -----------------------------------------------------------------------------
- *  OPTION_NAME, NONCE_ACTION, PAGE_SLUG, and the two admin-post action names
- *  ('landing_ab_test_save' / 'landing_ab_test_toggle') are part of the
- *  plugin's persisted state. Renaming them breaks existing installs on
+ *  OPTION_NAME, NONCE_ACTION and PAGE_SLUG are part of the plugin's
+ *  persisted state. Renaming them breaks existing installs on
  *  upgrade. If you ever need to change one, write an upgrade routine that
  *  copies the old key into the new one on activation.
  *
@@ -35,10 +34,13 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Test Setup screen, admin menu and the settings option. See the file header for details.
+ */
 class LABT_Settings {
 
 	// -------------------------------------------------------------------------
-	//  Persistent identifiers — see note above about why these are frozen.
+	// Persistent identifiers — see note above about why these are frozen.
 	// -------------------------------------------------------------------------
 
 	/** Option group name — required by register_setting(). */
@@ -75,7 +77,7 @@ class LABT_Settings {
 	private static $history_hook = null;
 
 	// -------------------------------------------------------------------------
-	//  Hook registration
+	// Hook registration
 	// -------------------------------------------------------------------------
 
 	/**
@@ -85,20 +87,14 @@ class LABT_Settings {
 	 * makes it easy for a maintainer to answer "what does this plugin react to?".
 	 */
 	public static function register_hooks() {
-		add_action( 'admin_menu',                        array( __CLASS__, 'add_settings_page' ) );
-		add_action( 'admin_init',                        array( __CLASS__, 'register_settings' ) );
-		add_action( 'admin_enqueue_scripts',             array( __CLASS__, 'enqueue_admin_assets' ) );
-
-		// Both forms post to admin-post.php with these actions in the hidden
-		// `action` field. WordPress fires admin_post_<action> for logged-in
-		// users (admin_post_nopriv_<action> for anonymous, which we don't want).
-		add_action( 'admin_post_landing_ab_test_save',             array( __CLASS__, 'handle_save_settings' ) );
-		add_action( 'admin_post_landing_ab_test_toggle',           array( __CLASS__, 'handle_toggle_campaign' ) );
-		add_action( 'admin_post_landing_ab_test_reset_my_cookies', array( __CLASS__, 'handle_reset_my_cookies' ) );
+		add_action( 'admin_menu', array( __CLASS__, 'add_settings_page' ) );
+		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_admin_assets' ) );
+		// The form posts are handled by LABT_Setup_Form.
 	}
 
 	// -------------------------------------------------------------------------
-	//  Menu & settings registration
+	// Menu & settings registration
 	// -------------------------------------------------------------------------
 
 	/**
@@ -207,14 +203,14 @@ class LABT_Settings {
 		}
 
 		// --- CSS — loaded on BOTH pages so stat cards + variant cards share
-		//     the same styles. ---
+		// the same styles. ---
 		$css_path = LABT_PLUGIN_DIR . 'assets/css/admin.css';
 		$css_url  = LABT_PLUGIN_URL . 'assets/css/admin.css';
 		$css_ver  = file_exists( $css_path ) ? (string) filemtime( $css_path ) : LABT_VERSION;
 		wp_enqueue_style( 'landing-ab-test-admin', $css_url, array(), $css_ver );
 
 		// --- JS — Settings page ONLY. The Analytics page is read-only,
-		//     has no country picker, no live chip, no duplicate warning. ---
+		// has no country picker, no live chip, no duplicate warning. ---
 		if ( ! $is_settings ) {
 			return;
 		}
@@ -244,239 +240,8 @@ class LABT_Settings {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Form handlers
+	// Form handlers
 	// -------------------------------------------------------------------------
-
-	/**
-	 * Handles the Settings form: Save, "Start test" and "Stop test" all post
-	 * here (the Start / Stop buttons add lab_toggle=start|stop).
-	 *
-	 * Flow:
-	 *   1. Capability + nonce.
-	 *   2. Build the raw input from $_POST. The campaign status is NOT a
-	 *      form field — it only changes through Start / Stop.
-	 *   3. apply_campaign_changes() validates, updates the campaign
-	 *      records and saves the option.
-	 *   4. Redirect back with notices.
-	 */
-	public static function handle_save_settings() {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die(
-				esc_html__( 'Insufficient permissions.', 'landing-ab-test' ),
-				'',
-				array( 'response' => 403 )
-			);
-		}
-
-		// check_admin_referer() calls wp_die() on failure — no need to handle.
-		check_admin_referer( self::NONCE_ACTION );
-
-		$current = self::get_options();
-
-		// Build the untrusted input array. Every superglobal access goes
-		// through wp_unslash() first because WP magic-quotes everything.
-		$input = array(
-			'campaign_name'        => isset( $_POST['campaign_name'] )
-				? sanitize_text_field( wp_unslash( $_POST['campaign_name'] ) )
-				: $current['campaign_name'],
-
-			'original_page_id'     => isset( $_POST['original_page_id'] )
-				? (int) $_POST['original_page_id']
-				: 0,
-
-			'variant_a_page_id'    => isset( $_POST['variant_a_page_id'] )
-				? (int) $_POST['variant_a_page_id']
-				: 0,
-
-			'variant_b_page_id'    => isset( $_POST['variant_b_page_id'] )
-				? (int) $_POST['variant_b_page_id']
-				: 0,
-
-			'redirection_method'   => isset( $_POST['redirection_method'] )
-				? sanitize_text_field( wp_unslash( $_POST['redirection_method'] ) )
-				: 'random',
-
-			'trusted_proxy_header' => isset( $_POST['trusted_proxy_header'] )
-				? sanitize_key( wp_unslash( $_POST['trusted_proxy_header'] ) )
-				: 'direct',
-
-			// These come in as arrays of ISO codes. sanitize_options will
-			// enforce "known codes only".
-			'variant_a_countries'  => isset( $_POST['variant_a_countries'] )
-				? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['variant_a_countries'] ) )
-				: array(),
-
-			'variant_b_countries'  => isset( $_POST['variant_b_countries'] )
-				? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['variant_b_countries'] ) )
-				: array(),
-
-			// Not editable in the form — carried over from the saved state.
-			'campaign_active'      => $current['campaign_active'],
-			'campaign_id'          => $current['campaign_id'],
-			'cookie_key'           => $current['cookie_key'],
-		);
-
-		$toggle = isset( $_POST['lab_toggle'] )
-			? sanitize_key( wp_unslash( $_POST['lab_toggle'] ) )
-			: '';
-		if ( ! in_array( $toggle, array( 'start', 'stop' ), true ) ) {
-			$toggle = '';
-		}
-
-		// When the setup of a RUNNING test changes, the admin picks between
-		// starting a new test (default — keeps results comparable) and
-		// continuing the current one.
-		$change_mode = ( isset( $_POST['lab_change_mode'] ) && 'continue' === sanitize_key( wp_unslash( $_POST['lab_change_mode'] ) ) )
-			? 'continue'
-			: 'new';
-
-		// Optional outcome entered in the "Stop test" dialog.
-		$stop_details = array(
-			'winner' => isset( $_POST['lab_winner'] ) ? sanitize_key( wp_unslash( $_POST['lab_winner'] ) ) : '',
-			'notes'  => isset( $_POST['lab_notes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['lab_notes'] ) ) : '',
-			'apply'  => ! empty( $_POST['lab_apply_winner'] ),
-		);
-		// Empty notes mean "leave unchanged" (notes may already exist from History).
-		if ( '' === $stop_details['notes'] ) {
-			$stop_details['notes'] = null;
-		}
-
-		$saved = self::apply_campaign_changes( $input, $toggle, $change_mode, $stop_details );
-
-		// Country database: monthly DB-IP update on/off. The hidden
-		// lab_geoip_form field tells "unticked" apart from "section absent".
-		if ( ! empty( $_POST['lab_geoip_form'] ) ) {
-			$auto = ! empty( $_POST['lab_geoip_auto'] );
-			if ( $auto !== LABT_GeoIP_Updater::is_enabled() ) {
-				LABT_GeoIP_Updater::set_enabled( $auto );
-			}
-		}
-		if ( ! empty( $_POST['lab_geoip_update'] ) ) {
-			$geo = LABT_GeoIP_Updater::update_now();
-			add_settings_error( 'landing_ab_test', 'geoip_update', esc_html( $geo['message'] ), $geo['ok'] ? 'success' : 'error' );
-		}
-
-		// Keep any add_settings_error() messages across the redirect.
-		self::persist_admin_notices();
-
-		$args = array(
-			'page'    => self::PAGE_SLUG,
-			'updated' => '1',
-		);
-		// Only announce "started" if activation actually succeeded;
-		// otherwise the "Cannot activate campaign" error explains why.
-		if ( 'stop' === $toggle || ( 'start' === $toggle && ! empty( $saved['campaign_active'] ) ) ) {
-			$args['toggled'] = $toggle;
-		}
-
-		wp_safe_redirect( self::redirect_url( $args ) );
-		exit;
-	}
-
-	/**
-	 * Applies a Save / Start / Stop to the campaign records and saves the
-	 * settings option. The single place where a test's lifecycle changes.
-	 *
-	 * Rules (see LABT_Campaigns for the lifecycle):
-	 *   - Running test, setup unchanged (or only renamed) → updated in place.
-	 *   - Running test, setup changed:
-	 *       change_mode "new"      → the running test is stopped (results
-	 *                                frozen) and a new test starts.
-	 *       change_mode "continue" → the running test is updated in place.
-	 *   - Stop → the running test is stopped. If the setup on screen was
-	 *     also changed, that setup becomes a new draft.
-	 *   - Stopped / archived tests are history: a changed setup or a Start
-	 *     creates a NEW test; otherwise only the name can change.
-	 *   - Draft → updated in place; Start makes it running.
-	 *   - Validation refusing to start (e.g. pages not distinct) leaves the
-	 *     test a draft and shows the reason.
-	 *
-	 * @param array  $input        Raw settings (see handle_save_settings()).
-	 * @param string $toggle       'start', 'stop' or ''.
-	 * @param string $change_mode  'new' or 'continue'.
-	 * @param array  $stop_details Optional ['winner' => 'a'|'b'|'none'|'', 'notes' => string|null,
-	 *                             'apply' => bool] used when the test is stopped. 'apply' sends
-	 *                             every visitor to the winner afterwards (LABT_Winner).
-	 * @return array The saved settings.
-	 */
-	public static function apply_campaign_changes( array $input, $toggle, $change_mode, array $stop_details = array() ) {
-		if ( 'start' === $toggle ) {
-			$input['campaign_active'] = 1;
-		} elseif ( 'stop' === $toggle ) {
-			$input['campaign_active'] = 0;
-		}
-
-		$options  = self::sanitize_options( $input ); // may refuse activation
-		$setup    = LABT_Campaigns::setup_from_options( $options );
-		$campaign = LABT_Campaigns::get( $options['campaign_id'] );
-		$status   = $campaign ? $campaign['status'] : '';
-		$id       = $campaign ? (int) $campaign['id'] : 0;
-
-		if ( LABT_Campaigns::STATUS_RUNNING === $status ) {
-			$changed = LABT_Campaigns::setup_changed( $campaign, $setup );
-
-			if ( 'stop' === $toggle ) {
-				LABT_Campaigns::update( $id, array( 'name' => $setup['name'] ) );
-				LABT_Campaigns::stop(
-					$id,
-					isset( $stop_details['winner'] ) ? $stop_details['winner'] : null,
-					isset( $stop_details['notes'] ) ? $stop_details['notes'] : null
-				);
-				if ( ! empty( $stop_details['apply'] ) ) {
-					LABT_Winner::apply( $id ); // silently skipped without an A/B winner.
-				}
-				if ( $changed ) {
-					$id = LABT_Campaigns::create( $setup );
-				}
-				LABT_Redirector::delete_assignment_cookie( $campaign['cookie_key'] );
-			} elseif ( $changed && 'new' === $change_mode ) {
-				LABT_Campaigns::stop( $id );
-				$id = LABT_Campaigns::create( $setup );
-				if ( ! empty( $options['campaign_active'] ) ) {
-					LABT_Campaigns::start( $id );
-					add_settings_error(
-						'landing_ab_test',
-						'new_test_started',
-						esc_html__( 'You changed the setup of a running test, so a new test was started. The previous test and its results are saved.', 'landing-ab-test' ),
-						'info'
-					);
-				}
-			} else {
-				LABT_Campaigns::update( $id, $setup );
-				if ( empty( $options['campaign_active'] ) ) {
-					// Saved setup is no longer valid (e.g. a page was
-					// unpublished) — the test can't keep running.
-					LABT_Campaigns::stop( $id );
-				}
-			}
-		} else {
-			$is_history = in_array( $status, array( LABT_Campaigns::STATUS_STOPPED, LABT_Campaigns::STATUS_ARCHIVED ), true );
-			$starting   = ( 'start' === $toggle && ! empty( $options['campaign_active'] ) );
-
-			if ( ! $campaign || ( $is_history && ( $starting || LABT_Campaigns::setup_changed( $campaign, $setup ) ) ) ) {
-				$id = LABT_Campaigns::create( $setup );
-			} elseif ( $is_history ) {
-				LABT_Campaigns::update( $id, array( 'name' => $setup['name'] ) );
-			} else {
-				LABT_Campaigns::update( $id, $setup ); // draft
-			}
-
-			if ( $starting ) {
-				LABT_Campaigns::start( $id );
-			}
-		}
-
-		// Mirror the current campaign into the option the redirector reads.
-		$campaign = LABT_Campaigns::get( $id );
-		if ( $campaign ) {
-			$options['campaign_id']     = $campaign['id'];
-			$options['cookie_key']      = $campaign['cookie_key'];
-			$options['campaign_name']   = $campaign['name'];
-			$options['campaign_active'] = ( LABT_Campaigns::STATUS_RUNNING === $campaign['status'] ) ? 1 : 0;
-		}
-		update_option( self::OPTION_NAME, $options );
-		return $options;
-	}
 
 	/**
 	 * A small "?" that shows extra detail on hover or keyboard focus.
@@ -515,7 +280,7 @@ class LABT_Settings {
 			),
 			ARRAY_A
 		);
-		$out = array();
+		$out  = array();
 		foreach ( (array) $rows as $row ) {
 			$out[] = array(
 				'id'    => (int) $row['ID'],
@@ -575,64 +340,8 @@ class LABT_Settings {
 		update_option( self::OPTION_NAME, $options );
 	}
 
-	/**
-	 * Builds the settings-page URL used after every form post.
-	 *
-	 * Always adds `settings-updated=true`: WordPress core only reads the
-	 * persisted `settings_errors` transient when that query arg is present
-	 * (see get_settings_errors()). Without it every validation warning —
-	 * "Cannot activate campaign", "page was reset", country overlap — was
-	 * silently dropped and the admin only ever saw "Settings saved."
-	 *
-	 * @param array $args Query args to add.
-	 * @return string
-	 */
-	private static function redirect_url( array $args ) {
-		$args['settings-updated'] = 'true';
-		return add_query_arg( $args, admin_url( 'admin.php' ) );
-	}
-
-	/**
-	 * Legacy Start/Stop handler (admin-post action landing_ab_test_toggle).
-	 *
-	 * The screen no longer uses it — Start / Stop submit the main form — but
-	 * old bookmarked forms may still post here. Applies the toggle to the
-	 * saved settings without changing anything else.
-	 */
-	public static function handle_toggle_campaign() {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die(
-				esc_html__( 'Insufficient permissions.', 'landing-ab-test' ),
-				'',
-				array( 'response' => 403 )
-			);
-		}
-
-		check_admin_referer( self::NONCE_ACTION );
-
-		$toggle = isset( $_POST['toggle'] )
-			? sanitize_key( wp_unslash( $_POST['toggle'] ) )
-			: '';
-
-		if ( ! in_array( $toggle, array( 'start', 'stop' ), true ) ) {
-			wp_safe_redirect( add_query_arg( array( 'page' => self::PAGE_SLUG ), admin_url( 'admin.php' ) ) );
-			exit;
-		}
-
-		$saved = self::apply_campaign_changes( self::get_options(), $toggle, 'continue' );
-		self::persist_admin_notices();
-
-		$args = array( 'page' => self::PAGE_SLUG );
-		if ( 'stop' === $toggle || ! empty( $saved['campaign_active'] ) ) {
-			$args['toggled'] = $toggle;
-		}
-
-		wp_safe_redirect( self::redirect_url( $args ) );
-		exit;
-	}
-
 	// -------------------------------------------------------------------------
-	//  Sanitization & defaults
+	// Sanitization & defaults
 	// -------------------------------------------------------------------------
 
 	/**
@@ -723,66 +432,81 @@ class LABT_Settings {
 	 * @return array Clean, trusted options array.
 	 */
 	public static function sanitize_options( $input ) {
-		$output = array(
-			'campaign_id'          => isset( $input['campaign_id'] ) ? max( 0, (int) $input['campaign_id'] ) : 0,
-			'cookie_key'           => ( isset( $input['cookie_key'] ) && preg_match( '/^c?[0-9]{1,19}$/', (string) $input['cookie_key'] ) ) ? (string) $input['cookie_key'] : '',
+		$output = self::cast_options( (array) $input );
+		$output = self::reset_unpublished_pages( $output );
+		$output = self::refuse_invalid_start( $output );
+
+		// Only codes from the picker list survive, so a forged payload can't
+		// store arbitrary strings.
+		$known                         = array_keys( labt_get_country_list() );
+		$output['variant_a_countries'] = array_values( array_intersect( $output['variant_a_countries'], $known ) );
+		$output['variant_b_countries'] = array_values( array_intersect( $output['variant_b_countries'], $known ) );
+
+		self::warn_country_overlap( $output );
+		return $output;
+	}
+
+	/**
+	 * Step 1: every field cast to its type, choices clamped to the allowed
+	 * values.
+	 *
+	 * @param array $input Raw input.
+	 * @return array
+	 */
+	private static function cast_options( array $input ) {
+		$int       = static function ( $key ) use ( $input ) {
+			return isset( $input[ $key ] ) ? (int) $input[ $key ] : 0;
+		};
+		$countries = static function ( $key ) use ( $input ) {
+			return ( isset( $input[ $key ] ) && is_array( $input[ $key ] ) ) ? array_map( 'sanitize_text_field', $input[ $key ] ) : array();
+		};
+
+		$method = isset( $input['redirection_method'] ) ? sanitize_text_field( $input['redirection_method'] ) : 'random';
+		$proxy  = isset( $input['trusted_proxy_header'] ) ? sanitize_key( $input['trusted_proxy_header'] ) : 'direct';
+		$cookie = isset( $input['cookie_key'] ) ? (string) $input['cookie_key'] : '';
+
+		return array(
+			'campaign_id'          => max( 0, $int( 'campaign_id' ) ),
+			'cookie_key'           => preg_match( '/^c?[0-9]{1,19}$/', $cookie ) ? $cookie : '',
 			'campaign_name'        => isset( $input['campaign_name'] ) ? self::clip( sanitize_text_field( (string) $input['campaign_name'] ), 100 ) : '',
-			'original_page_id'     => isset( $input['original_page_id'] ) ? (int) $input['original_page_id'] : 0,
-			'variant_a_page_id'    => isset( $input['variant_a_page_id'] ) ? (int) $input['variant_a_page_id'] : 0,
-			'variant_b_page_id'    => isset( $input['variant_b_page_id'] ) ? (int) $input['variant_b_page_id'] : 0,
-			'campaign_active'      => isset( $input['campaign_active'] ) ? (int) $input['campaign_active'] : 0,
-			'redirection_method'   => isset( $input['redirection_method'] ) ? sanitize_text_field( $input['redirection_method'] ) : 'random',
-			'trusted_proxy_header' => isset( $input['trusted_proxy_header'] ) ? sanitize_key( $input['trusted_proxy_header'] ) : 'direct',
-			'variant_a_countries'  => ( isset( $input['variant_a_countries'] ) && is_array( $input['variant_a_countries'] ) )
-				? array_map( 'sanitize_text_field', $input['variant_a_countries'] )
-				: array(),
-			'variant_b_countries'  => ( isset( $input['variant_b_countries'] ) && is_array( $input['variant_b_countries'] ) )
-				? array_map( 'sanitize_text_field', $input['variant_b_countries'] )
-				: array(),
+			// -1 is the picker's "nothing chosen"; for the Original that means 0 (Home Page).
+			'original_page_id'     => -1 === $int( 'original_page_id' ) ? 0 : $int( 'original_page_id' ),
+			'variant_a_page_id'    => $int( 'variant_a_page_id' ),
+			'variant_b_page_id'    => $int( 'variant_b_page_id' ),
+			'campaign_active'      => $int( 'campaign_active' ),
+			'redirection_method'   => in_array( $method, array( 'random', 'geo' ), true ) ? $method : 'random',
+			'trusted_proxy_header' => in_array( $proxy, self::get_allowed_proxy_modes(), true ) ? $proxy : 'direct',
+			'variant_a_countries'  => $countries( 'variant_a_countries' ),
+			'variant_b_countries'  => $countries( 'variant_b_countries' ),
 		);
+	}
 
-		// Collapse the "unset" sentinel (-1 in the UI) back to 0 "home page".
-		if ( -1 === $output['original_page_id'] ) {
-			$output['original_page_id'] = 0;
-		}
-
-		// Clamp to the two allowed strategies — defensive, in case someone
-		// posts a hand-crafted value.
-		if ( ! in_array( $output['redirection_method'], array( 'random', 'geo' ), true ) ) {
-			$output['redirection_method'] = 'random';
-		}
-
-		// Clamp trusted-proxy mode to the known list.
-		if ( ! in_array( $output['trusted_proxy_header'], self::get_allowed_proxy_modes(), true ) ) {
-			$output['trusted_proxy_header'] = 'direct';
-		}
-
-		// --- Published-page validation --------------------------------------
-		//
-		// All three selections (Original, A, B) must point at a published
-		// page when > 0. (Original can also be 0 = "Home Page", which is
-		// always valid and skipped here.) If a saved ID is now invalid —
-		// e.g. the page was unpublished or deleted between saves — we reset
-		// it to 0 AND queue a warning so the admin knows.
-		//
-		// NOTE: the sentinel 0 has a different *meaning* per field:
-		//   - Original: "Home Page" (valid pick)
-		//   - Variant A/B: "nothing selected" (not a valid runtime target)
-		// Downstream code in LABT_Redirector handles both meanings.
-		// --------------------------------------------------------------------
-		$page_fields = array(
+	/**
+	 * Step 2: a chosen page (> 0) that is no longer a published page (it was
+	 * unpublished or deleted since the last save) is reset to 0, with a
+	 * warning naming it.
+	 *
+	 * 0 means "Home Page" for the Original but "nothing chosen" for A and B;
+	 * LABT_Redirector handles both meanings.
+	 *
+	 * @param array $output Options from cast_options().
+	 * @return array
+	 */
+	private static function reset_unpublished_pages( array $output ) {
+		$fields = array(
 			'original_page_id'  => esc_html__( 'Original page', 'landing-ab-test' ),
 			'variant_a_page_id' => esc_html__( 'Variant A', 'landing-ab-test' ),
 			'variant_b_page_id' => esc_html__( 'Variant B', 'landing-ab-test' ),
 		);
 		$resets = array();
-		foreach ( $page_fields as $key => $label ) {
-			if ( $output[ $key ] > 0 ) {
-				$post = get_post( $output[ $key ] );
-				if ( ! $post || 'page' !== $post->post_type || 'publish' !== $post->post_status ) {
-					$output[ $key ] = 0;
-					$resets[]       = $label;
-				}
+		foreach ( $fields as $key => $label ) {
+			if ( $output[ $key ] <= 0 ) {
+				continue;
+			}
+			$post = get_post( $output[ $key ] );
+			if ( ! $post || 'page' !== $post->post_type || 'publish' !== $post->post_status ) {
+				$output[ $key ] = 0;
+				$resets[]       = $label;
 			}
 		}
 		if ( $resets ) {
@@ -797,63 +521,57 @@ class LABT_Settings {
 				'warning'
 			);
 		}
+		return $output;
+	}
 
-		// --- Campaign activation check --------------------------------------
-		//
-		// To activate, all three IDs must be valid (>= 0 for Original,
-		// > 0 for variants) AND distinct. If not, we refuse the activation
-		// and tell the admin why instead of silently flipping the flag.
-		// --------------------------------------------------------------------
-		if ( $output['campaign_active'] ) {
-			$ids      = array( $output['original_page_id'], $output['variant_a_page_id'], $output['variant_b_page_id'] );
-			$valid    = ( $ids[0] >= 0 && $ids[1] > 0 && $ids[2] > 0 );
-			$distinct = ( count( array_unique( $ids ) ) === 3 );
-			if ( ! $valid || ! $distinct ) {
-				$output['campaign_active'] = 0;
-				add_settings_error(
-					'landing_ab_test',
-					'campaign_activation_failed',
-					esc_html__(
-						'The test can\'t start yet: choose three different, published pages for the Original, Variant A and Variant B.',
-						'landing-ab-test'
-					),
-					'error'
-				);
-			}
+	/**
+	 * Step 3: a test can only run with three different pages (the Original
+	 * may be the Home Page, A and B must be chosen). Otherwise the start is
+	 * refused with an error saying why, instead of quietly not starting.
+	 *
+	 * @param array $output Options from reset_unpublished_pages().
+	 * @return array
+	 */
+	private static function refuse_invalid_start( array $output ) {
+		if ( ! $output['campaign_active'] ) {
+			return $output;
 		}
-
-		// Discard any country code that isn't in our picker list. Using
-		// array_intersect against the keys of the known list means a
-		// forged payload can't sneak arbitrary strings into the option.
-		$iso = array_keys( labt_get_country_list() );
-		$output['variant_a_countries'] = array_values( array_intersect( $output['variant_a_countries'], $iso ) );
-		$output['variant_b_countries'] = array_values( array_intersect( $output['variant_b_countries'], $iso ) );
-
-		// --- Country overlap warning ----------------------------------------
-		//
-		// Not a hard error — the runtime resolves A first (see
-		// LABT_Redirector::choose_variant_by_geo), so overlapping countries
-		// are deterministic. But it's almost always a mistake, so we flag
-		// it and leave the admin to decide.
-		// --------------------------------------------------------------------
-		$overlap = array_values( array_intersect( $output['variant_a_countries'], $output['variant_b_countries'] ) );
-		if ( $overlap ) {
+		$ids      = array( $output['original_page_id'], $output['variant_a_page_id'], $output['variant_b_page_id'] );
+		$valid    = ( $ids[0] >= 0 && $ids[1] > 0 && $ids[2] > 0 );
+		$distinct = ( count( array_unique( $ids ) ) === 3 );
+		if ( ! $valid || ! $distinct ) {
+			$output['campaign_active'] = 0;
 			add_settings_error(
 				'landing_ab_test',
-				'country_overlap',
-				sprintf(
-					/* translators: %s: comma-separated list of ISO 3166-1 alpha-2 codes */
-					esc_html__(
-						'These countries are chosen for both Variant A and Variant B: %s. Visitors from them will see Variant A.',
-						'landing-ab-test'
-					),
-					esc_html( implode( ', ', $overlap ) )
-				),
-				'warning'
+				'campaign_activation_failed',
+				esc_html__( 'The test can\'t start yet: choose three different, published pages for the Original, Variant A and Variant B.', 'landing-ab-test' ),
+				'error'
 			);
 		}
-
 		return $output;
+	}
+
+	/**
+	 * Step 4: a country on both lists is almost always a mistake. It still
+	 * works (Variant A wins, see LABT_Redirector), so this only warns.
+	 *
+	 * @param array $output Final options.
+	 */
+	private static function warn_country_overlap( array $output ) {
+		$overlap = array_values( array_intersect( $output['variant_a_countries'], $output['variant_b_countries'] ) );
+		if ( ! $overlap ) {
+			return;
+		}
+		add_settings_error(
+			'landing_ab_test',
+			'country_overlap',
+			sprintf(
+				/* translators: %s: comma-separated list of ISO 3166-1 alpha-2 codes */
+				esc_html__( 'These countries are chosen for both Variant A and Variant B: %s. Visitors from them will see Variant A.', 'landing-ab-test' ),
+				esc_html( implode( ', ', $overlap ) )
+			),
+			'warning'
+		);
 	}
 
 	/**
@@ -867,72 +585,8 @@ class LABT_Settings {
 		return function_exists( 'mb_substr' ) ? mb_substr( $text, 0, $max ) : substr( $text, 0, $max );
 	}
 
-	/**
-	 * "Reset my cookies" admin tool (Phase 6).
-	 *
-	 * Deletes the three plugin cookies (assignment / geo / conversion)
-	 * from the calling admin's browser so they can re-test a campaign
-	 * from a clean slate.
-	 *
-	 * Capability-guarded: only users who can manage_options get the button
-	 * in the UI, and this handler re-checks the capability as a belt-and-
-	 * braces defence against anyone crafting a direct POST.
-	 */
-	public static function handle_reset_my_cookies() {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die(
-				esc_html__( 'Insufficient permissions.', 'landing-ab-test' ),
-				'',
-				array( 'response' => 403 )
-			);
-		}
-
-		check_admin_referer( self::NONCE_ACTION );
-
-		LABT_Redirector::delete_all_cookies_for_campaign( LABT_Redirector::cookie_key() );
-
-		wp_safe_redirect(
-			add_query_arg(
-				array(
-					'page'       => self::PAGE_SLUG,
-					'lab_notice' => 'cookies_reset',
-				),
-				admin_url( 'admin.php' )
-			)
-		);
-		exit;
-	}
-
-	/**
-	 * Persists any queued settings errors through a redirect.
-	 *
-	 * add_settings_error() stores messages in a global ($wp_settings_errors)
-	 * that resets between requests. The Settings API normally transients
-	 * this automatically when a form posts to options.php — but we post to
-	 * admin-post.php, so we have to do it ourselves.
-	 *
-	 * Call this right before wp_safe_redirect() in save/toggle handlers.
-	 */
-	private static function persist_admin_notices() {
-		$errors = get_settings_errors();
-		if ( $errors ) {
-			// sanitize_options() runs twice per save: once explicitly and
-			// once more via the sanitize_option_{name} filter inside
-			// update_option(). De-duplicate so each notice shows once.
-			$unique = array();
-			foreach ( $errors as $error ) {
-				$unique[ $error['setting'] . '|' . $error['code'] ] = $error;
-			}
-			$errors = array_values( $unique );
-			// The 'settings_errors' transient key is what settings_errors()
-			// reads from when $sanitize is true. 30-second TTL is enough
-			// for the browser to round-trip the redirect.
-			set_transient( 'settings_errors', $errors, 30 );
-		}
-	}
-
 	// -------------------------------------------------------------------------
-	//  Public accessors
+	// Public accessors
 	// -------------------------------------------------------------------------
 
 	/**
@@ -952,14 +606,14 @@ class LABT_Settings {
 	/**
 	 * Builds a human-readable HTML label for a page ID.
 	 *
-	 * Used by the "Current configuration" summary. Returns a short HTML
+	 * Used by the "Saved setup" summary. Returns a short HTML
 	 * string that includes the page title and a clickable permalink.
 	 * Already escaped where it needs to be; the view template passes the
 	 * result through wp_kses_post().
 	 *
 	 * Special cases:
-	 *   - id < 0  → "—" (nothing configured)
-	 *   - id == 0 → "Home Page (home_url)" for the Original page, but "—"
+	 *   - id < 0  → "-" (nothing configured)
+	 *   - id == 0 → "Home Page (home_url)" for the Original page, but "-"
 	 *               for variants, where 0 means "not selected yet"
 	 *   - other   → "Title (permalink)"
 	 *
@@ -969,22 +623,9 @@ class LABT_Settings {
 	 * @return string HTML snippet.
 	 */
 	public static function label_for_page( $id, $zero_is_home = true ) {
-		$id = (int) $id;
-		if ( $id < 0 || ( 0 === $id && ! $zero_is_home ) ) {
-			return '-';
-		}
-		if ( 0 === $id ) {
-			return esc_html__( 'Home Page', 'landing-ab-test' ) . ' (' . esc_url( home_url( '/' ) ) . ')';
-		}
-
-		$url   = get_permalink( $id );
-		$title = get_the_title( $id );
-		if ( ! $url || '' === $title ) {
-			return '-';
-		}
-		return esc_html( $title ) . ' (' . esc_url( $url ) . ')';
+		$page = self::page_target( $id, $zero_is_home );
+		return $page ? esc_html( $page['title'] ) . ' (' . esc_url( $page['url'] ) . ')' : '-';
 	}
-
 	/**
 	 * A page's title as a link that opens it in a new tab (Analytics and
 	 * History cards): shorter than label_for_page(), which spells out the URL.
@@ -994,21 +635,35 @@ class LABT_Settings {
 	 * @return string HTML, or '-' when there is no such page.
 	 */
 	public static function page_link( $id, $zero_is_home = false ) {
-		$id = (int) $id;
-		if ( $id < 0 || ( 0 === $id && ! $zero_is_home ) ) {
+		$page = self::page_target( $id, $zero_is_home );
+		if ( ! $page ) {
 			return '-';
 		}
-		$url   = 0 === $id ? home_url( '/' ) : get_permalink( $id );
-		$title = 0 === $id ? __( 'Home Page', 'landing-ab-test' ) : get_the_title( $id );
-		if ( ! $url || '' === $title ) {
-			return '-';
-		}
-		return '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( $title )
+		return '<a href="' . esc_url( $page['url'] ) . '" target="_blank" rel="noopener">' . esc_html( $page['title'] )
 			. '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'landing-ab-test' ) . '</span></a>';
 	}
 
+	/**
+	 * Title and address of a chosen page, shared by the two labels above.
+	 *
+	 * @param int  $id           Page ID; 0 = Home Page (Original) or nothing chosen (variants); < 0 = nothing chosen.
+	 * @param bool $zero_is_home Treat 0 as the Home Page.
+	 * @return array{title: string, url: string}|null Null when nothing is chosen or the page is gone.
+	 */
+	private static function page_target( $id, $zero_is_home ) {
+		$id = (int) $id;
+		if ( $id < 0 || ( 0 === $id && ! $zero_is_home ) ) {
+			return null;
+		}
+		$url   = 0 === $id ? home_url( '/' ) : get_permalink( $id );
+		$title = 0 === $id ? __( 'Home Page', 'landing-ab-test' ) : get_the_title( $id );
+		return ( $url && '' !== $title ) ? array(
+			'title' => $title,
+			'url'   => $url,
+		) : null;
+	}
 	// -------------------------------------------------------------------------
-	//  Page render
+	// Page render
 	// -------------------------------------------------------------------------
 
 	/**
@@ -1024,8 +679,8 @@ class LABT_Settings {
 		}
 
 		// --- Collect data for the view ---
-		$options      = self::get_options();
-		$campaign     = LABT_Campaigns::get( $options['campaign_id'] );
+		$options  = self::get_options();
+		$campaign = LABT_Campaigns::get( $options['campaign_id'] );
 		// Live numbers for the "Stop test" dialog.
 		$live_stats   = ( $campaign && LABT_Campaigns::STATUS_RUNNING === $campaign['status'] )
 			? LABT_Analytics::get_stats( (int) $campaign['id'], 0 )
@@ -1039,7 +694,7 @@ class LABT_Settings {
 		$variant_a_url = ( $options['variant_a_page_id'] > 0 ) ? get_permalink( $options['variant_a_page_id'] ) : '';
 		$variant_b_url = ( $options['variant_b_page_id'] > 0 ) ? get_permalink( $options['variant_b_page_id'] ) : '';
 
-		// Pre-render the page labels for the "Current configuration" card.
+		// Pre-render the page labels for the "Saved setup" card.
 		$original_label  = self::label_for_page( $options['original_page_id'] );
 		$variant_a_label = self::label_for_page( $options['variant_a_page_id'], false );
 		$variant_b_label = self::label_for_page( $options['variant_b_page_id'], false );
@@ -1059,7 +714,7 @@ class LABT_Settings {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Internal helpers
+	// Internal helpers
 	// -------------------------------------------------------------------------
 
 	/**
@@ -1078,12 +733,12 @@ class LABT_Settings {
 	private static function get_published_pages() {
 		$query = new WP_Query(
 			array(
-				'post_type'      => 'page',
-				'post_status'    => 'publish',
-				'posts_per_page' => -1,
-				'orderby'        => 'title',
-				'order'          => 'ASC',
-				'no_found_rows'          => true, // skip SQL_CALC_FOUND_ROWS for speed
+				'post_type'              => 'page',
+				'post_status'            => 'publish',
+				'posts_per_page'         => -1,
+				'orderby'                => 'title',
+				'order'                  => 'ASC',
+				'no_found_rows'          => true, // skip SQL_CALC_FOUND_ROWS for speed.
 				'update_post_meta_cache' => false,
 				'update_post_term_cache' => false,
 			)

@@ -59,6 +59,9 @@ defined( 'ABSPATH' ) || exit;
 // interpolated; every value goes through $wpdb->prepare().
 // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
+/**
+ * Records visits and conversions and builds the Analytics screen and CSV export. See the file header for details.
+ */
 class LABT_Analytics {
 
 	/** Shortcode name. Changing this breaks admins' pages — DO NOT rename. */
@@ -93,7 +96,7 @@ class LABT_Analytics {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Recording
+	// Recording
 	// -------------------------------------------------------------------------
 
 	/**
@@ -225,7 +228,7 @@ class LABT_Analytics {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Shortcode: [landing_ab_conversion]
+	// Shortcode: [landing_ab_conversion]
 	// -------------------------------------------------------------------------
 
 	/**
@@ -245,7 +248,7 @@ class LABT_Analytics {
 	 * @return string Empty string — the shortcode produces no visible markup.
 	 */
 	public static function render_conversion_shortcode( $atts = array() ) {
-		unset( $atts ); // currently no attributes; declared to match the WP signature
+		unset( $atts ); // currently no attributes; declared to match the WP signature.
 
 		$options     = LABT_Settings::get_options();
 		$original_id = (int) $options['original_page_id'];
@@ -258,7 +261,7 @@ class LABT_Analytics {
 
 		$variant = LABT_Redirector::get_assignment()['variant'];
 		if ( '' === $variant ) {
-			return ''; // never assigned, or cookie corrupt
+			return ''; // never assigned, or cookie corrupt.
 		}
 
 		// Short-circuit the DB entirely if we already recorded this visitor
@@ -278,7 +281,7 @@ class LABT_Analytics {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Query: stats for the admin analytics page
+	// Query: stats for the admin analytics page
 	// -------------------------------------------------------------------------
 
 	/**
@@ -340,8 +343,16 @@ class LABT_Analytics {
 		);
 
 		$stats = array(
-			'a' => array( 'assignments' => 0, 'conversions' => 0, 'cr' => 0.0 ),
-			'b' => array( 'assignments' => 0, 'conversions' => 0, 'cr' => 0.0 ),
+			'a' => array(
+				'assignments' => 0,
+				'conversions' => 0,
+				'cr'          => 0.0,
+			),
+			'b' => array(
+				'assignments' => 0,
+				'conversions' => 0,
+				'cr'          => 0.0,
+			),
 			'o' => array( 'assignments' => 0 ),
 		);
 
@@ -417,7 +428,7 @@ class LABT_Analytics {
 			),
 			ARRAY_A
 		);
-		$out = array(
+		$out   = array(
 			'unit' => 'day',
 			'rows' => array(),
 		);
@@ -436,7 +447,10 @@ class LABT_Analytics {
 			}
 			$key = $local->setTimezone( $tz )->format( 'Y-m-d' );
 			if ( ! isset( $buckets[ $key ] ) ) {
-				$buckets[ $key ] = array( 'a' => array( 0, 0 ), 'b' => array( 0, 0 ) );
+				$buckets[ $key ] = array(
+					'a' => array( 0, 0 ),
+					'b' => array( 0, 0 ),
+				);
 			}
 			$buckets[ $key ][ $h['variant'] ][0] += (int) $h['visitors'];
 			$buckets[ $key ][ $h['variant'] ][1] += (int) $h['conversions'];
@@ -460,7 +474,10 @@ class LABT_Analytics {
 		}
 
 		$step  = $weekly ? '+1 week' : '+1 day';
-		$total = array( 'a' => array( 0, 0 ), 'b' => array( 0, 0 ) );
+		$total = array(
+			'a' => array( 0, 0 ),
+			'b' => array( 0, 0 ),
+		);
 		for ( $start = $first; $start <= $last; $start = $start->modify( $step ) ) {
 			$next = $start->modify( $step );
 			$row  = array(
@@ -519,14 +536,19 @@ class LABT_Analytics {
 			),
 			ARRAY_A
 		);
-		$by = array();
+		$by   = array();
 		foreach ( (array) $rows as $r ) {
 			$code = strtoupper( (string) $r['labt_country'] );
 			$code = preg_match( '/^[A-Z]{2}$/', $code ) ? $code : '';
 			if ( ! isset( $by[ $code ] ) ) {
-				$by[ $code ] = array( 'code' => $code, 'visitors' => 0, 'conversions' => 0, 'sent' => array() );
+				$by[ $code ] = array(
+					'code'        => $code,
+					'visitors'    => 0,
+					'conversions' => 0,
+					'sent'        => array(),
+				);
 			}
-			$v                          = in_array( $r['variant'], array( 'a', 'b', 'o' ), true ) ? $r['variant'] : 'o';
+			$v                           = in_array( $r['variant'], array( 'a', 'b', 'o' ), true ) ? $r['variant'] : 'o';
 			$by[ $code ]['visitors']    += (int) $r['visitors'];
 			$by[ $code ]['conversions'] += (int) $r['conversions'];
 			$by[ $code ]['sent'][ $v ]   = ( isset( $by[ $code ]['sent'][ $v ] ) ? $by[ $code ]['sent'][ $v ] : 0 ) + (int) $r['visitors'];
@@ -579,7 +601,7 @@ class LABT_Analytics {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Admin page
+	// Admin page
 	// -------------------------------------------------------------------------
 
 	/**
@@ -600,13 +622,14 @@ class LABT_Analytics {
 
 		$allowed_days = array( 0, 7, 30 );
 		$days         = 0;
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only filter
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view filter, checked against a fixed list.
 		if ( isset( $_GET['days'] ) ) {
 			$requested = (int) $_GET['days'];
 			if ( in_array( $requested, $allowed_days, true ) ) {
 				$days = $requested;
 			}
 		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		$options     = LABT_Settings::get_options();
 		$original_id = (int) $options['original_page_id'];
@@ -628,9 +651,8 @@ class LABT_Analytics {
 		 * Filters whether conversions can be counted (hides the "no page has
 		 * the shortcode" warning on Analytics when false → true). Useful when
 		 * the shortcode lives in a widget or theme template, which can't be
-		 * detected from page content.
-		 *
-		 *     add_filter( 'labt_conversion_shortcode_detected', '__return_true' );
+		 * detected from page content. Example:
+		 * add_filter( 'labt_conversion_shortcode_detected', '__return_true' );
 		 *
 		 * @param bool $detected Found on a published post or page.
 		 */
@@ -691,8 +713,26 @@ class LABT_Analytics {
 	}
 
 	// -------------------------------------------------------------------------
-	//  CSV export
+	// CSV export
 	// -------------------------------------------------------------------------
+
+	/**
+	 * Link for the "Export raw data (CSV)" button (nonce included).
+	 *
+	 * @param int $days        0 = whole test, else the last N days.
+	 * @param int $campaign_id A past test (History); 0 = the current test.
+	 * @return string Unescaped URL.
+	 */
+	public static function export_url( $days, $campaign_id = 0 ) {
+		$args = array(
+			'action' => 'landing_ab_test_export_csv',
+			'days'   => (int) $days,
+		);
+		if ( $campaign_id > 0 ) {
+			$args['campaign'] = (int) $campaign_id;
+		}
+		return wp_nonce_url( add_query_arg( $args, admin_url( 'admin-post.php' ) ), 'landing_ab_test_export_csv' );
+	}
 
 	/**
 	 * Streams the raw event log as a CSV download.
@@ -714,18 +754,10 @@ class LABT_Analytics {
 	 * into clicking a crafted URL).
 	 */
 	public static function handle_csv_export() {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die(
-				esc_html__( 'Insufficient permissions.', 'landing-ab-test' ),
-				'',
-				array( 'response' => 403 )
-			);
-		}
-
-		check_admin_referer( 'landing_ab_test_export_csv' );
+		labt_verify_request( 'landing_ab_test_export_csv' );
 
 		// Validate the ?days query param against the same allow-list the
-		// Analytics page uses. Falls back to 7 for any unknown value.
+		// Analytics page uses. Anything else means the whole test (0).
 		$allowed_days = array( 0, 7, 30 );
 		$days         = 0;
 		if ( isset( $_GET['days'] ) ) {
@@ -741,7 +773,7 @@ class LABT_Analytics {
 		$rows        = self::get_events_for_export( $campaign_id, $days );
 
 		// Build a deterministic, safe filename:
-		//   landing-ab-test-events-{days}d-{YYYY-MM-DD}.csv
+		// landing-ab-test-events-{days}d-{YYYY-MM-DD}.csv.
 		$range_part = ( 0 === $days ) ? 'all' : $days . 'd';
 		$filename   = sprintf(
 			'landing-ab-test-%d-events-%s-%s.csv',
@@ -768,7 +800,7 @@ class LABT_Analytics {
 		$out = fopen( 'php://output', 'w' );
 
 		// UTF-8 BOM — see docblock above.
-		fwrite( $out, "\xEF\xBB\xBF" );
+		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- streaming to php://output, not the filesystem.
 
 		// Header row — matches the column order below.
 		fputcsv(
@@ -795,12 +827,12 @@ class LABT_Analytics {
 			);
 		}
 
-		fclose( $out );
+		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- php://output stream.
 		exit;
 	}
 
 	// -------------------------------------------------------------------------
-	//  Internal helpers
+	// Internal helpers
 	// -------------------------------------------------------------------------
 
 	/**
@@ -833,7 +865,7 @@ class LABT_Analytics {
 			. 'lighthouse|pagespeed|gtmetrix|headlesschrome|phantomjs|puppeteer|playwright|selenium|'
 			. 'pingdom|uptimerobot|statuscake|site24x7|checkly|'
 			. 'curl\/|wget\/|python-requests|python-urllib|aiohttp|httpx|go-http-client|java\/|okhttp|'
-			. 'axios\/|node-fetch|undici|guzzlehttp|libwww|scrapy|wordpress\//i',
+			. 'axios\/|node-fetch|undici|guzzlehttp|libwww|scrapy|WordPress\//i',
 			$ua
 		);
 
@@ -870,8 +902,8 @@ class LABT_Analytics {
 			return sha1( 'vid|' . $visitor_id . '|' . wp_salt( 'auth' ) );
 		}
 
-		$options       = LABT_Settings::get_options();
-		$trusted_mode  = isset( $options['trusted_proxy_header'] )
+		$options      = LABT_Settings::get_options();
+		$trusted_mode = isset( $options['trusted_proxy_header'] )
 			? (string) $options['trusted_proxy_header']
 			: 'direct';
 

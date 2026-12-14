@@ -41,6 +41,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Optional monthly download of the DB-IP country database. See the file header for details.
+ */
 class LABT_GeoIP_Updater {
 
 	/** Option holding the switch + status. */
@@ -97,7 +100,7 @@ class LABT_GeoIP_Updater {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Settings
+	// Settings
 	// -------------------------------------------------------------------------
 
 	/**
@@ -131,7 +134,7 @@ class LABT_GeoIP_Updater {
 	/**
 	 * Turns automatic updates on or off and (un)schedules the weekly check.
 	 *
-	 * @param bool $enabled On?
+	 * @param bool $enabled Whether automatic updates are on.
 	 */
 	public static function set_enabled( $enabled ) {
 		$s            = self::get();
@@ -142,16 +145,25 @@ class LABT_GeoIP_Updater {
 		update_option( self::OPTION, $s, false );
 
 		if ( $enabled ) {
-			if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {
-				wp_schedule_event( self::now() + HOUR_IN_SECONDS, 'weekly', self::CRON_HOOK );
-			}
+			self::ensure_schedule();
 		} else {
 			wp_clear_scheduled_hook( self::CRON_HOOK );
 		}
 	}
 
+	/**
+	 * Puts the weekly check back when updates are on but nothing is
+	 * scheduled. Deactivating the plugin clears the task while the switch
+	 * stays on, so this runs again on activation (and on every save).
+	 */
+	public static function ensure_schedule() {
+		if ( self::is_enabled() && ! wp_next_scheduled( self::CRON_HOOK ) ) {
+			wp_schedule_event( self::now() + HOUR_IN_SECONDS, 'weekly', self::CRON_HOOK );
+		}
+	}
+
 	// -------------------------------------------------------------------------
-	//  Update
+	// Update
 	// -------------------------------------------------------------------------
 
 	/**
@@ -279,13 +291,13 @@ class LABT_GeoIP_Updater {
 	 * @return string '' or error.
 	 */
 	public static function validate( $path ) {
-		if ( ! class_exists( '\GeoIp2\Database\Reader' ) ) {
+		if ( ! class_exists( '\MaxMind\Db\Reader' ) ) {
 			return __( 'The GeoIP library is missing.', 'landing-ab-test' );
 		}
 		try {
-			$reader = new \GeoIp2\Database\Reader( $path );
+			$reader = new \MaxMind\Db\Reader( $path );
 			$type   = $reader->metadata()->databaseType; // phpcs:ignore WordPress.NamingConventions.ValidVariableName -- library property.
-			$code   = false === stripos( $type, 'Country' ) ? '' : (string) $reader->country( '8.8.8.8' )->country->isoCode; // phpcs:ignore WordPress.NamingConventions.ValidVariableName -- library property.
+			$code   = false === stripos( $type, 'Country' ) ? '' : LABT_Geo::country_in( $reader, '8.8.8.8' );
 			$reader->close();
 		} catch ( Exception $e ) {
 			return __( 'The downloaded database could not be read. Nothing was changed.', 'landing-ab-test' );
@@ -297,7 +309,7 @@ class LABT_GeoIP_Updater {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Releases
+	// Releases
 	// -------------------------------------------------------------------------
 
 	/**
@@ -357,7 +369,7 @@ class LABT_GeoIP_Updater {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Paths
+	// Paths
 	// -------------------------------------------------------------------------
 
 	/**
@@ -422,7 +434,7 @@ class LABT_GeoIP_Updater {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Helpers
+	// Helpers
 	// -------------------------------------------------------------------------
 
 	/**

@@ -132,7 +132,9 @@ company:
 |---|---|---|
 | `landing-ab-test.php` | **Reception** | The front door. WordPress loads it first, and it loads every other part in the right order. |
 | `class-labt-plugin.php` | **Manager** | Tells each department to report for duty (registers it with WordPress). It does no real work itself. |
-| `class-labt-settings.php` | **Admin office** | Everything in wp-admin: menus, the Settings screen, saving and checking your choices. |
+| `class-labt-settings.php` | **Admin office** | The menus, the Test Setup screen, and the settings themselves: defaults, reading them, checking your choices. |
+| `class-labt-setup-form.php` | **Front desk** | What happens when you press Save, Start or Stop (the one place a test's status changes), and "Reset my cookies". |
+| `functions.php` | **Door check** | `labt_verify_request()`: every form and download handler first checks you are an administrator with a valid security token. |
 | `class-labt-redirector.php` | **Doorman** | Stands at the Original page and sends each visitor to A or B. Also manages the cookies. |
 | `class-labt-geo.php` | **Passport check** | Works out the visitor's IP address and looks up their country. |
 | `class-labt-analytics.php` | **Accountant** | Records visits and conversions, calculates the numbers, builds the Analytics screen and the CSV download. |
@@ -149,7 +151,7 @@ company:
 | `views/admin/*.php` | **Printed forms** | The layout of the admin screens. They hold no logic; they only display what they're given. |
 | `assets/js/admin.js` | **Helpful clerk** | Makes the Settings screen friendlier: a searchable country picker, warnings if you pick the same page twice, and live "View" links. |
 | `assets/css/admin.css` | **Interior design** | Colours, spacing and layout of the admin screens. |
-| `vendor/` | **Supplier** | Third-party code (MaxMind's open-source reader library, Apache 2.0) plus the DB-IP country database it reads. |
+| `vendor/` | **Supplier** | Third-party code (MaxMind's open-source DB reader, `maxmind-db/reader`, Apache 2.0, PHP 7.2+) plus the DB-IP country database it reads. Nothing else: `composer.json` pins the platform to PHP 7.3 so an update can't pull a library newer than the plugin supports. |
 
 ## Glossary
 
@@ -219,11 +221,10 @@ sequenceDiagram
     participant Main as landing-ab-test.php
     participant P as LABT_Plugin
     Main->>Main: set plugin constants (version, folder paths)
-    Main->>Main: load the GeoIP2 reader library (if present)
+    Main->>Main: load the MaxMind DB reader library (if present)
     Main->>Main: load countries → geo → activator → analytics → redirector → settings → plugin
     Main->>WP: "on activation, run LABT_Activator::install (build table)"
     Main->>P: boot()
-    P->>WP: on init → load translations
     P->>WP: on every admin page → check table is up to date
     P->>WP: Settings registers its menus and form handlers
     P->>WP: Redirector registers the visitor redirect
@@ -239,14 +240,12 @@ sequenceDiagram
 | When this happens (hook) | Run this | Plain meaning |
 |---|---|---|
 | Plugin activated | `LABT_Activator::install` | Build the statistics table. |
-| `init` (every page load) | `LABT_Plugin::load_textdomain` | Load translations, if any. |
 | `init` (every request, front end too) | `LABT_Activator::maybe_install` | Upgrade the tables and move old data, only once after the plugin was updated. |
 | `admin_init` | `LABT_Settings::register_settings` | Tell WordPress about the plugin's settings. |
 | `admin_menu` | `LABT_Settings::add_settings_page` | Add the "Landing A/B Test" menu. |
 | `admin_enqueue_scripts` | `LABT_Settings::enqueue_admin_assets` | Load the plugin's styles and script on its own screens only. |
-| You click **Save** | `LABT_Settings::handle_save_settings` | Check and store your settings. |
-| You click **Save / Save & start test / Stop test** | `LABT_Settings::handle_save_settings` → `apply_campaign_changes()` | Save what's on screen and start or stop the test; creates a new test record when needed. (`handle_toggle_campaign` is kept for old links.) |
-| You click **Reset my cookies** | `LABT_Settings::handle_reset_my_cookies` | Clear your own test cookies. |
+| You click **Save / Start test / Stop test** | `LABT_Setup_Form::handle_save` → `apply_campaign_changes()` | Save what's on screen and start or stop the test; creates a new test record when needed. |
+| You click **Reset my cookies** | `LABT_Setup_Form::handle_reset_my_cookies` | Clear your own test cookies. |
 | You click **Export CSV** | `LABT_Analytics::handle_csv_export` | Download the raw data. |
 | You use **History** (save outcome / Duplicate / Archive / Delete) | `LABT_History::handle_action` → `perform()` | Change one past test. Delete removes that test and its numbers only. |
 | `template_redirect` (just before a public page is shown) | `LABT_Redirector::maybe_redirect_to_variant` | The doorman decides whether to redirect. |
@@ -359,7 +358,7 @@ Landing-A-B-Test-main/
 │
 ├── landing-ab-test.php ─────────── RECEPTION: loads everything (no functions of its own)
 │   ├── sets version number and folder locations
-│   ├── loads the GeoIP2 reader library if it's installed
+│   ├── loads the MaxMind DB reader library if it's installed
 │   ├── "when activated → build the table"
 │   └── LABT_Plugin::boot()  → starts the plugin
 │
@@ -370,10 +369,9 @@ Landing-A-B-Test-main/
 │   │
 │   ├── class-labt-plugin.php ──── MANAGER  (class LABT_Plugin)
 │   │   ├── boot()                      Signs every department up with WordPress
-│   │   └── load_textdomain()           Loads translation files, if any exist
 │   │
 │   ├── class-labt-activator.php ── BUILDER  (class LABT_Activator)
-│   │   ├── const SCHEMA_VERSION = '2.0'  Version of the table layout
+│   │   ├── const SCHEMA_VERSION = '2.1'  Version of the table layout (2.1: events indexes 5 → 2)
 │   │   ├── events_table()              Gives the full table name (e.g. wp_landing_ab_events)
 │   │   ├── install()                   Creates/updates both tables; migrates pre-2.0 data
 │   │   └── maybe_install()             Runs install() once after an update (with a lock)
@@ -394,22 +392,27 @@ Landing-A-B-Test-main/
 │   │   └── perform()                   The actions themselves (tested directly)
 │   │
 │   ├── class-labt-settings.php ─── ADMIN OFFICE  (class LABT_Settings)
-│   │   ├── register_hooks()            Signs up menus, styles and the 3 button handlers
-│   │   ├── add_settings_page()         Adds the menu + "Settings" and "Analytics" screens
+│   │   ├── register_hooks()            Signs up menus and styles
+│   │   ├── add_settings_page()         Adds the menu + Test Setup, Analytics and History screens
 │   │   ├── register_settings()         Tells WordPress about the plugin's settings
 │   │   ├── enqueue_admin_assets()      Loads styles/script only on the plugin's own screens
-│   │   ├── handle_save_settings()      ← Save, and Save & start / Stop buttons: check and store
-│   │   ├── handle_toggle_campaign()    (legacy Start/Stop handler, kept for old links)
-│   │   ├── handle_reset_my_cookies()   ← "Reset my cookies" button
 │   │   ├── get_default_options()       Starting values for a fresh install
 │   │   ├── get_allowed_proxy_modes()   The 4 allowed proxy choices
-│   │   ├── sanitize_options()          The rule checker (pages published? distinct? countries real?)
+│   │   ├── sanitize_options()          The rule checker, in 4 named steps:
+│   │   │     cast_options → reset_unpublished_pages → refuse_invalid_start → warn_country_overlap
 │   │   ├── get_options()               Reads current settings ← used by almost every department
-│   │   ├── label_for_page()            Turns a page number into "Page Title (link)"
-│   │   ├── private redirect_url()      Return address after a save (makes warnings visible)
-│   │   ├── render_settings_page()      Gathers the data and shows the Settings screen
-│   │   ├── private persist_admin_notices()  Keeps warning messages alive across the page reload
+│   │   ├── label_for_page() / page_link()  "Title (link)" for Saved setup / a linked title for cards
+│   │   ├── render_settings_page()      Gathers the data and shows the Test Setup screen
 │   │   └── private get_published_pages()    Lists your published pages for the dropdowns
+│   │
+│   ├── class-labt-setup-form.php ─ FRONT DESK  (class LABT_Setup_Form)
+│   │   ├── handle_save()               ← Save / Start / Stop: read_setup(), read_toggle(), … then
+│   │   ├── apply_campaign_changes()    The one place a test's status changes:
+│   │   │     change_running_test (stop_running_test) / change_idle_test → save_as_current
+│   │   └── handle_reset_my_cookies()   ← "Reset my cookies" button
+│   │
+│   ├── functions.php ──────────── DOOR CHECK
+│   │   └── labt_verify_request()       Administrator + valid nonce, or stop
 │   │
 │   ├── class-labt-redirector.php ─ DOORMAN  (class LABT_Redirector)
 │   │   ├── const cookie names and lifetimes (30 days, 6 hours)
@@ -496,7 +499,7 @@ Landing-A-B-Test-main/
 │   │   └── cssEscape()                  Small safety helper
 │   └── css/admin.css ──────────── INTERIOR DESIGN (look and layout)
 │
-├── vendor/  ───────────────────── SUPPLIER: GeoIP2 reader library + dbip-country-lite.mmdb
+├── vendor/  ───────────────────── SUPPLIER: MaxMind DB reader + dbip-country-lite.mmdb
 └── composer.json, readme.txt, reasoning.md, LICENSE   (setup, store listing, history notes, licence)
 ```
 

@@ -36,7 +36,7 @@ test( 'stopping with a winner and notes saves both, with frozen results', functi
 	labt_fresh_site();
 	$s = labt_save( LABT_SETUP, 'start' );
 	labt_hist_events( $s['campaign_id'], array( 10, 1 ), array( 10, 3 ) );
-	LABT_Settings::apply_campaign_changes( LABT_Settings::get_options(), 'stop', 'new', array( 'winner' => 'b', 'notes' => 'Shorter headline won' ) );
+	LABT_Setup_Form::apply_campaign_changes( LABT_Settings::get_options(), 'stop', 'new', array( 'winner' => 'b', 'notes' => 'Shorter headline won' ) );
 	$c = LABT_Campaigns::get( $s['campaign_id'] );
 	check_same( 'stopped', $c['status'] );
 	check_same( 'b', $c['winner'] );
@@ -48,7 +48,7 @@ test( 'stopping with "decide later" and empty notes keeps notes written earlier'
 	labt_fresh_site();
 	$s = labt_save( LABT_SETUP, 'start' );
 	LABT_Campaigns::update( $s['campaign_id'], array( 'notes' => 'written during the test' ) );
-	LABT_Settings::apply_campaign_changes( LABT_Settings::get_options(), 'stop', 'new', array( 'winner' => '', 'notes' => null ) );
+	LABT_Setup_Form::apply_campaign_changes( LABT_Settings::get_options(), 'stop', 'new', array( 'winner' => '', 'notes' => null ) );
 	$c = LABT_Campaigns::get( $s['campaign_id'] );
 	check_same( null, $c['winner'] );
 	check_same( 'written during the test', $c['notes'] );
@@ -57,14 +57,14 @@ test( 'stopping with "decide later" and empty notes keeps notes written earlier'
 test( 'a bogus winner value is ignored', function () {
 	labt_fresh_site();
 	$s = labt_save( LABT_SETUP, 'start' );
-	LABT_Settings::apply_campaign_changes( LABT_Settings::get_options(), 'stop', 'new', array( 'winner' => 'c', 'notes' => null ) );
+	LABT_Setup_Form::apply_campaign_changes( LABT_Settings::get_options(), 'stop', 'new', array( 'winner' => 'c', 'notes' => null ) );
 	check_same( null, LABT_Campaigns::get( $s['campaign_id'] )['winner'] );
 } );
 
 test( 'winner/notes are only used when stopping, not on a plain Save', function () {
 	labt_fresh_site();
 	$s = labt_save( LABT_SETUP, 'start' );
-	LABT_Settings::apply_campaign_changes( LABT_Settings::get_options(), '', 'continue', array( 'winner' => 'a', 'notes' => 'x' ) );
+	LABT_Setup_Form::apply_campaign_changes( LABT_Settings::get_options(), '', 'continue', array( 'winner' => 'a', 'notes' => 'x' ) );
 	$c = LABT_Campaigns::get( $s['campaign_id'] );
 	check_same( 'running', $c['status'] );
 	check_same( null, $c['winner'] );

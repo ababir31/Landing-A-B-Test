@@ -27,6 +27,9 @@ Tick items off as they land.
 | 9 | Analytics: answer the question ✅ | M | 8 |
 | 10 | Analytics: detail (trend, countries) ✅ v2.8.0: get_trend / get_countries, partial-verdict/trend/countries on Analytics + History; unit 167, e2e 56, mutations 8/8 | M | 9 |
 | 11 | Analytics: polish ✅ v2.9.0 | S | 9 |
+| 12 | Fix and standards ✅ v2.9.1 | S | audit |
+| 13 | Readability ✅ v2.9.2 | M | 12 |
+| 14 | Performance and footprint ✅ v2.10.0 | M | 12 |
 
 Each phase ends in a working, shippable plugin. Bump the version at the end of each phase.
 
@@ -226,6 +229,58 @@ From the Analytics audit (batch 1 of 3; batch 2 = Phase 10, batch 3 = Phase 11).
 | also | Copy | ✅ No em/en dashes in any plugin copy or the readme (user request); empty values show "-". Stat-card top strips removed (user request). |
 
 Tests: unit 161/161 (PHP 8.4 + 8.1; hand-worked z-test values); mutation checks 10/10; e2e 54/54 with synthetic events on throwaway tests, live data and pages unchanged.
+
+---
+
+## Phase 14 — Performance and footprint ✅ (done 2026-12-14, v2.10.0)
+
+| # | Change | Result |
+|---|---|---|
+| 14.1 | Library: `geoip2/geoip2` → `maxmind-db/reader` only | ✅ Found while doing it: geoip2 3.3 (and web-service-common) require PHP 8.1, and Composer's `platform_check.php` made the whole site fatal on PHP 7.3 to 8.0 (reproduced on PHP 7.3.5) despite `Requires PHP: 7.3`. Now `maxmind-db/reader` 1.15 (PHP 7.2+); `composer.json` pins `platform.php` 7.3.0 and sets `platform-check: false` (WordPress gates PHP via the header). `LABT_Geo::country_in()` is the one lookup. 22,008 sample lookups byte-identical (old vs new, and on PHP 7.3), ~33% faster. Library code 570 KB → 180 KB (101 KB in the zip). |
+| 14.2 | Events indexes 5 → 2 (schema 2.1) | ✅ `campaign_time (campaign_id, event_type, created_at)` + `visitor_cmp`. `LABT_Activator::drop_unused_indexes()` removes `campaign_stats`, `campaign_event`, `created_at`, `visitor_campaign` (dbDelta never drops). Benchmark, 300k rows MySQL 8: bulk load 8.1 → 4.1 s, 3,000 visits 0.60 → 0.46 s, delete a test 3.3 → 1.5 s, 7-day stats 0.21 → 0.14 s, 7-day CSV 0.17 → 0.07 s, whole-test stats/trend unchanged (table scan either way). |
+| 14.3 | Release zip | ✅ `.distignore` drops the reader's C-extension sources, README, CHANGELOG, package.xml: 56 files. |
+| 14.4 | Translations | ✅ `load_plugin_textdomain()`, `LABT_TEXT_DOMAIN` and the `Domain Path` header (no `languages/` folder) removed; language packs load just in time since WP 4.6. |
+
+Tests: unit 177/177 (PHP 8.4 + 8.1; PHP 7.3: all 45 PHP files lint, lookups identical; Local's 7.3 has no pdo_sqlite for the harness); mutation checks 2/2; e2e 61/61 incl. the live 2.0 → 2.1 upgrade, events compared row by row; migration e2e 14/14 (1.x → 2.1, full backup and restore); admin HTML identical to Phase 13.
+
+---
+
+## Phase 13 — Readability ✅ (done 2026-12-14, v2.9.2)
+
+No behaviour change: the rendered HTML of all four admin screens is byte-identical (whitespace-normalised) to Phase 12.
+
+| # | Change | Result |
+|---|---|---|
+| 13.1 | Split `LABT_Settings` (1,093 lines) | ✅ Save / Start / Stop and Reset my cookies moved to `LABT_Setup_Form` (`class-labt-setup-form.php`); `LABT_Settings` keeps the menu, screen and option (766 lines). |
+| 13.2 | `handle_save_settings` (111 lines) | ✅ `handle_save()` reads the form through `read_setup()`, `read_toggle()`, `read_change_mode()`, `read_stop_details()`, `apply_country_database()`. |
+| 13.3 | `apply_campaign_changes` (76 lines, 23 branches) | ✅ `change_running_test()` (+ `stop_running_test()`), `change_idle_test()`, `save_as_current()`. |
+| 13.4 | `sanitize_options` (131 lines, 29 branches) | ✅ `cast_options()` → `reset_unpublished_pages()` → `refuse_invalid_start()` → country filter → `warn_country_overlap()`. |
+| 13.5 | `choose_variant_by_geo` (96 lines) | ✅ `cached_country()`, `variant_for_country()`, `remember_variant()`. |
+| 13.6 | `LABT_History::perform` (80 lines) | ✅ Each case returns `result()`; `save_result()` extracted. |
+| 13.7 | Duplication | ✅ `labt_verify_request()` (includes/functions.php) replaces 5 copies of the capability + nonce check; `uninstall.php` calls `LABT_GeoIP_Updater::delete_files()`; `label_for_page()` / `page_link()` share `page_target()`. |
+| 13.8 | Dead code | ✅ Legacy `handle_toggle_campaign` (admin_post_landing_ab_test_toggle) removed: nothing posts to it and a saved form's nonce expires within a day. |
+| 13.9 | Ruleset | ✅ `phpcs.xml.dist`: WordPress-Extra + Docs + PHPCompatibilityWP 7.3+, text domain, `labt_verify_request` as the nonce check. A plain `phpcs` is clean. |
+
+Tests: unit 176/176 (PHP 8.4 + 8.1), 5 new (input rules, overlap warning, option repair, malformed preview country); 26 mutation checks on the moved code, all caught (6 gaps found and closed); e2e 59/59, live data unchanged.
+
+---
+
+## Phase 12 — Fix and standards ✅ (done 2026-12-14, v2.9.1)
+
+From the code audit of 2026-12-14 (bug, standards, performance, readability; phases 12 to 14).
+
+| # | Change | Result |
+|---|---|---|
+| 12.1 | Bug: monthly update lost after reactivation | ✅ `LABT_GeoIP_Updater::ensure_schedule()` runs on activation; the Test Setup save always applies the switch (also repairs a missing schedule). |
+| 12.2 | Redirect hardening | ✅ One `LABT_Redirector::redirect()`: `wp_validate_redirect()` first (foreign host = no redirect, not wp-admin), then `wp_safe_redirect( …, 302, 'Landing A/B Test' )`. |
+| 12.3 | WordPress Coding Standards | ✅ WordPress-Extra + WordPress-Docs: 348 → 0. phpcbf for spacing/alignment; class docblocks; comment punctuation; `$do`/`$class`/`$names` renamed; scoped `phpcs:disable … --` reasons for read-only admin GET params and the php://output CSV stream. |
+| 12.4 | Templates | ✅ Export link built by `LABT_Analytics::export_url()` (was duplicated inline on two screens); mangled block comments rewritten; rendered HTML of all four screens byte-identical (whitespace-normalised) before and after. |
+| 12.5 | Stale text | ✅ "Current configuration" → "Saved setup", dashboard references removed, CSS header updated. |
+| 12.6 | CSS | ✅ Unused `.lab-toggle*` rules removed (76 lines); indentation unified to tabs. |
+
+Run the standards check: `phpcs --standard=WordPress-Extra,WordPress-Docs --extensions=php landing-ab-test.php uninstall.php includes views`.
+
+Tests: unit 171/171 (PHP 8.4 + 8.1); mutation checks 2/2 (schedule restore, host check); e2e 58/58 incl. the real activation hook, live data and schedule unchanged.
 
 ---
 

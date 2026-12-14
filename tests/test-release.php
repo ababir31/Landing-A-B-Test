@@ -115,6 +115,20 @@ test( 'off by default: the weekly task never downloads; switching on/off (un)sch
 	check_same( false, wp_next_scheduled( LABT_GeoIP_Updater::CRON_HOOK ) );
 } );
 
+test( 'deactivate then reactivate (or re-save with the box ticked) brings the weekly check back', function () {
+	labt_geoip_fresh();
+	LABT_GeoIP_Updater::set_enabled( true );
+	wp_clear_scheduled_hook( LABT_GeoIP_Updater::CRON_HOOK ); // what deactivation does
+	LABT_GeoIP_Updater::ensure_schedule();                   // activation
+	check( false !== wp_next_scheduled( LABT_GeoIP_Updater::CRON_HOOK ), 'restored on activation' );
+	wp_clear_scheduled_hook( LABT_GeoIP_Updater::CRON_HOOK );
+	LABT_GeoIP_Updater::set_enabled( true );                 // save with the box still ticked
+	check( false !== wp_next_scheduled( LABT_GeoIP_Updater::CRON_HOOK ), 'restored on save' );
+	LABT_GeoIP_Updater::set_enabled( false );
+	LABT_GeoIP_Updater::ensure_schedule();
+	check_same( false, wp_next_scheduled( LABT_GeoIP_Updater::CRON_HOOK ), 'stays off when switched off' );
+} );
+
 test( 'new release: downloaded from DB-IP (no key), installed in uploads, used for lookups', function () {
 	labt_geoip_fresh();
 	LABT_GeoIP_Updater::set_enabled( true );

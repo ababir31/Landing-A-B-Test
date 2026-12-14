@@ -25,21 +25,23 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Wires every feature class to WordPress. See the file header for details.
+ */
 class LABT_Plugin {
 
 	/**
 	 * Entry point. Called once from landing-ab-test.php.
 	 *
-	 * Order inside this method:
-	 *   1. Hook text-domain loading onto `init` — must happen before any
-	 *      class echos a translated string.
-	 *   2. Let each feature class register its own hooks. We prefer
-	 *      "classes register their own hooks" over "orchestrator registers
-	 *      every hook" because it keeps hook lists next to the handlers.
+	 * Each feature class registers its own hooks: we prefer that over
+	 * "the orchestrator registers every hook" because it keeps hook lists
+	 * next to the handlers.
+	 *
+	 * Translations need no code: since WordPress 4.6, strings with the
+	 * 'landing-ab-test' text domain load from translate.wordpress.org
+	 * language packs automatically.
 	 */
 	public static function boot() {
-		add_action( 'init', array( __CLASS__, 'load_textdomain' ) );
-
 		/*
 		 * Schema-freshness safety net. Plugin updates don't fire the
 		 * activation hook, so every request checks the schema version
@@ -50,6 +52,7 @@ class LABT_Plugin {
 		add_action( 'init', array( 'LABT_Activator', 'maybe_install' ), 5 );
 
 		LABT_Settings::register_hooks();
+		LABT_Setup_Form::register_hooks();
 		LABT_Redirector::register_hooks();
 		LABT_Analytics::register_hooks();
 		LABT_History::register_hooks();
@@ -71,24 +74,5 @@ class LABT_Plugin {
 		$text .= '<p><strong class="privacy-policy-tutorial">' . esc_html__( 'Suggested text:', 'landing-ab-test' ) . ' </strong>';
 		$text .= esc_html__( 'We sometimes test different versions of a page. When you open such a page, a cookie remembers which version you were shown (30 days), together with a random identifier, so you keep seeing the same version and we can count how many visitors each version had and how many of them completed a purchase or sign-up. If the version depends on your country, your country is worked out from your IP address on our own server and kept in a cookie for 6 hours. A third cookie (1 hour) stops a conversion from being counted twice. We do not store your IP address; we store only a scrambled form of the random identifier, the version you saw, your country (for country-based tests) and the time. No information is shared with third parties.', 'landing-ab-test' ) . '</p>';
 		wp_add_privacy_policy_content( 'Landing A/B Test', wp_kses_post( $text ) );
-	}
-
-	/**
-	 * Loads the plugin's translation (.mo) file if present.
-	 *
-	 * File path convention:
-	 *     /languages/landing-ab-test-{locale}.mo
-	 *
-	 * For English-only installs this call is a no-op (no .mo exists) —
-	 * strings are rendered from the __()/_e() source literals. Having
-	 * this call in place from day one means translators can drop files
-	 * in without any code change.
-	 */
-	public static function load_textdomain() {
-		load_plugin_textdomain(
-			LABT_TEXT_DOMAIN,
-			false,
-			dirname( plugin_basename( LABT_PLUGIN_FILE ) ) . '/languages'
-		);
 	}
 }

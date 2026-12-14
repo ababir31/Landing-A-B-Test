@@ -29,6 +29,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Points the canonical URL of variant pages at the Original. See the file header for details.
+ */
 class LABT_SEO {
 
 	/**

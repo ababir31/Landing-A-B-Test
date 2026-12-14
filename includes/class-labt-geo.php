@@ -50,6 +50,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Visitor IP and country lookup. See the file header for details.
+ */
 class LABT_Geo {
 
 	/**
@@ -65,14 +68,14 @@ class LABT_Geo {
 	const DB_RELATIVE_PATH = 'vendor/dbip-country-lite.mmdb';
 
 	/**
-	 * Cached GeoIP2 Reader instance.
+	 * Cached MaxMind DB reader instance.
 	 *
 	 * The Reader memory-maps the .mmdb file, which is comparatively expensive
 	 * to do on every request. We keep a single instance for the entire PHP
 	 * process so repeated lookups (should never happen in practice, but just
 	 * in case) are cheap.
 	 *
-	 * @var \GeoIp2\Database\Reader|null
+	 * @var \MaxMind\Db\Reader|null
 	 */
 	private static $reader = null;
 
@@ -223,7 +226,7 @@ class LABT_Geo {
 	 * serve the Original page", so we don't want to throw up to the caller.
 	 *
 	 * Reasons this can return '':
-	 *   - GeoIp2 library not loaded (vendor/autoload.php not found)
+	 *   - MaxMind DB reader not loaded (vendor/autoload.php not found)
 	 *   - .mmdb file missing (someone stripped vendor/ from the plugin)
 	 *   - IP is in a private/reserved range (no record in the database)
 	 *   - Database corrupt / read error
@@ -237,14 +240,26 @@ class LABT_Geo {
 			return '';
 		}
 
+		return self::country_in( $reader, $ip );
+	}
+
+	/**
+	 * Looks up one IP in an open database.
+	 *
+	 * Any failure (not a valid IP, no record for it, a damaged file) gives
+	 * '': the caller reads that as "unknown country, serve the Original".
+	 *
+	 * @param \MaxMind\Db\Reader $reader Open database.
+	 * @param string             $ip     IPv4 or IPv6 address.
+	 * @return string ISO code (e.g. "US"), or ''.
+	 */
+	public static function country_in( $reader, $ip ) {
 		try {
-			$record = $reader->country( $ip );
-			return isset( $record->country->isoCode ) ? (string) $record->country->isoCode : '';
+			$record = $reader->get( (string) $ip );
 		} catch ( \Exception $e ) {
-			// AddressNotFoundException, InvalidDatabaseException, ... anything
-			// goes here: the caller interprets '' as "give up, serve original".
 			return '';
 		}
+		return ( is_array( $record ) && isset( $record['country']['iso_code'] ) ) ? (string) $record['country']['iso_code'] : '';
 	}
 
 	/**
@@ -256,7 +271,11 @@ class LABT_Geo {
 	public static function database_info() {
 		$reader = self::get_reader();
 		if ( ! $reader ) {
-			return array( 'available' => false, 'built' => null, 'source' => '' );
+			return array(
+				'available' => false,
+				'built'     => null,
+				'source'    => '',
+			);
 		}
 		$built = null;
 		try {
@@ -266,7 +285,11 @@ class LABT_Geo {
 			$built = null;
 		}
 		$source = ( LABT_PLUGIN_DIR . self::DB_RELATIVE_PATH === self::$reader_path ) ? 'bundled' : 'downloaded';
-		return array( 'available' => true, 'built' => $built, 'source' => $source );
+		return array(
+			'available' => true,
+			'built'     => $built,
+			'source'    => $source,
+		);
 	}
 
 	/**
@@ -304,12 +327,12 @@ class LABT_Geo {
 	}
 
 	/**
-	 * Returns a cached GeoIP2 Reader instance, or null if unavailable.
+	 * Returns a cached MaxMind DB reader, or null if unavailable.
 	 *
 	 * We only attempt construction once per request. Subsequent calls hit
 	 * the static cache.
 	 *
-	 * @return \GeoIp2\Database\Reader|null
+	 * @return \MaxMind\Db\Reader|null
 	 */
 	private static function get_reader() {
 		if ( self::$reader_tried ) {
@@ -319,7 +342,7 @@ class LABT_Geo {
 
 		// The library might not be installed if someone pulled the source
 		// from GitHub without running `composer install` first.
-		if ( ! class_exists( '\GeoIp2\Database\Reader' ) ) {
+		if ( ! class_exists( '\MaxMind\Db\Reader' ) ) {
 			return null;
 		}
 
@@ -327,7 +350,7 @@ class LABT_Geo {
 		// (LABT_GeoIP_Updater), then the one bundled with the plugin.
 		foreach ( self::database_paths() as $path ) {
 			try {
-				self::$reader      = new \GeoIp2\Database\Reader( $path );
+				self::$reader      = new \MaxMind\Db\Reader( $path );
 				self::$reader_path = $path;
 				return self::$reader;
 			} catch ( \Exception $e ) {

@@ -17,6 +17,7 @@
  * -----------------------------------------------------------------------------
  *  Variables expected in scope (set by LABT_Analytics::render_admin_page())
  * -----------------------------------------------------------------------------
+ *
  *  @var int        $days               0 (whole test), 7 or 30; always 0 unless running.
  *  @var array      $options            Plugin options.
  *  @var array|null $campaign           Current test record.
@@ -133,7 +134,7 @@ $fmt_rate     = static function ( $metrics ) {
 					<p>
 						<?php
 						printf(
-							/* translators: 1: "Variant A" or "Variant B", 2: date */
+							/* translators: 1: Variant A or Variant B, 2: date the winner was applied. */
 							esc_html__( 'Everyone who opens the Original page is being sent to %1$s (since %2$s). Nothing is counted while this is on.', 'landing-ab-test' ),
 							esc_html( 'b' === $winner['variant'] ? __( 'Variant B', 'landing-ab-test' ) : __( 'Variant A', 'landing-ab-test' ) ),
 							esc_html( $winner['since'] ? get_date_from_gmt( $winner['since'], $date_format ) : '-' )
@@ -238,7 +239,7 @@ $fmt_rate     = static function ( $metrics ) {
 				<?php else : ?>
 					<span class="lab-analytics-filter__fixed"><?php esc_html_e( 'Showing the whole test.', 'landing-ab-test' ); ?></span>
 				<?php endif; ?>
-				<a class="button" href="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'landing_ab_test_export_csv', 'days' => $days ), admin_url( 'admin-post.php' ) ), 'landing_ab_test_export_csv' ) ); ?>">
+				<a class="button" href="<?php echo esc_url( LABT_Analytics::export_url( $days ) ); ?>">
 					<?php esc_html_e( 'Export raw data (CSV)', 'landing-ab-test' ); ?>
 				</a>
 			</form>
@@ -248,7 +249,10 @@ $fmt_rate     = static function ( $metrics ) {
 			<div class="lab-stats-grid">
 				<?php
 				$leader_slug = in_array( $verdict['state'], array( 'leading', 'winner' ), true ) ? $verdict['leader'] : '';
-				foreach ( array( 'a' => $variant_a_label, 'b' => $variant_b_label ) as $slug => $page_label ) {
+				foreach ( array(
+					'a' => $variant_a_label,
+					'b' => $variant_b_label,
+				) as $slug => $page_label ) {
 					$letter    = strtoupper( $slug );
 					$metrics   = $stats[ $slug ];
 					$is_leader = $leader_slug === $slug;

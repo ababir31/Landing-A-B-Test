@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<ruleset name="Landing A/B Test">
+	<description>Coding standard for the plugin. Run: phpcs (from the plugin folder).</description>
+
+	<file>landing-ab-test.php</file>
+	<file>uninstall.php</file>
+	<file>includes</file>
+	<file>views</file>
+	<arg name="extensions" value="php"/>
+	<arg value="s"/>
+
+	<rule ref="WordPress-Extra"/>
+	<rule ref="WordPress-Docs"/>
+
+	<!-- Same minimums as the plugin header. -->
+	<config name="testVersion" value="7.3-"/>
+	<config name="minimum_wp_version" value="5.3"/>
+	<rule ref="PHPCompatibilityWP"/>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="landing-ab-test"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- labt_verify_request() (includes/functions.php) checks the capability and the nonce. -->
+	<rule ref="WordPress.Security.NonceVerification">
+		<properties>
+			<property name="customNonceVerificationFunctions" type="array">
+				<element value="labt_verify_request"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

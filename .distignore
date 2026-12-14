@@ -11,3 +11,9 @@
 /reasoning.md
 /composer.json
 /composer.lock
+/phpcs.xml.dist
+# Library files not used at runtime (C extension sources, docs, packaging).
+/vendor/maxmind-db/reader/ext
+/vendor/maxmind-db/reader/README.md
+/vendor/maxmind-db/reader/CHANGELOG.md
+/vendor/maxmind-db/reader/package.xml

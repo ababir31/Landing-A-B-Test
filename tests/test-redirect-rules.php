@@ -128,3 +128,12 @@ test( 'inactive campaign leaves the Original cacheable', function () {
 	labt_run_request();
 	check_same( array(), $GLOBALS['labt']['headers'] );
 } );
+
+test( 'a variant whose address is on another host is never redirected to (visitor stays on the Original)', function () {
+	labt_reset();
+	$GLOBALS['labt']['permalinks']     = LABT_TEST_PAGES;
+	$GLOBALS['labt']['permalinks'][7]  = 'http://elsewhere.example/offer-a/';
+	$GLOBALS['labt']['permalinks'][10] = 'http://elsewhere.example/offer-b/';
+	labt_visit( 2 );
+	check_same( null, labt_run_request()['url'] );
+} );

@@ -3,6 +3,7 @@
  * History list: every test, newest first.
  *
  * Variables in scope (from LABT_History::render_page()):
+ *
  *   @var array      $rows           [ ['campaign' => array, 'results' => array], ... ]
  *   @var bool       $show_archived  Whether archived tests are included.
  *   @var int        $archived_count Number of archived tests.

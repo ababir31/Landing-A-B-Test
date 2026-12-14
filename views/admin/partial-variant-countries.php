@@ -3,6 +3,7 @@
  * Country picker for one variant (Settings, step 2, "By country" only).
  *
  * Variables in scope:
+ *
  *   @var string $letter       'A' or 'B'.
  *   @var string $slug         'a' or 'b'.
  *   @var array  $countries    Selected ISO codes.
@@ -29,15 +30,18 @@ $countries_field_id = $countries_field;
 			?>
 		</h3>
 	</div>
-	<?php /* -------- Country targeting (used only in Geo mode)
-	         The modifier class `lab-variant-field--countries` is used by:
-	           - admin.css  → `:has(#redirection_method option[value="random"]:checked)`
-	                          rule hides this field when Random is selected.
-	           - admin.js   → turns the inner <select multiple> into the
-	                          chip-style country picker.
-	         Progressive enhancement: with JS disabled you still get the
-	         native multi-select listbox, so the feature degrades gracefully.
-	         -------- */ ?>
+	<?php
+	/*
+	 * Country targeting (used only in Geo mode)
+	 * The modifier class `lab-variant-field--countries` is used by:
+	 * - admin.css  → `:has(#redirection_method option[value="random"]:checked)`
+	 * rule hides this field when Random is selected.
+	 * - admin.js   → turns the inner <select multiple> into the
+	 * chip-style country picker.
+	 * Progressive enhancement: with JS disabled you still get the
+	 * native multi-select listbox, so the feature degrades gracefully.
+	 */
+	?>
 	<div class="lab-variant-field lab-variant-field--countries">
 		<label for="<?php echo esc_attr( $countries_field_id ); ?>">
 			<?php

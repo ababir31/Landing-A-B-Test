@@ -3,13 +3,12 @@
  * Plugin Name:       Landing A/B Test
  * Plugin URI:        https://github.com/ababir/Landing-A-B-Test
  * Description:       A/B test WordPress landing pages with sticky random assignment or geo-location (country) redirection. Includes privacy-safe analytics.
- * Version:           2.9.0
+ * Version:           2.10.0
  * Requires at least: 5.3
  * Requires PHP:      7.3
  * Author:            <a href="https://profiles.wordpress.org/ababir/">Abir</a>, <a href="https://profiles.wordpress.org/rsiddiqe/">Rasel</a>
  * Author URI:        https://profiles.wordpress.org/ababir/
  * Text Domain:       landing-ab-test
- * Domain Path:       /languages
  * License:           GPL v2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  *
@@ -24,7 +23,7 @@
  *  All feature code lives under includes/ and views/. This file only:
  *    1. Blocks direct access.
  *    2. Defines plugin-wide constants.
- *    3. Loads Composer's autoloader for the GeoIP2 / MaxMind DB reader library.
+ *    3. Loads Composer's autoloader for the MaxMind DB reader library.
  *    4. Requires each class / data file in load order.
  *    5. Hands control to LABT_Plugin::boot() which wires up WordPress hooks.
  *
@@ -61,15 +60,14 @@ defined( 'ABSPATH' ) || exit;
  *  WP directory guideline #15 requires all three to match.
  * ---------------------------------------------------------------------------
  */
-define( 'LABT_VERSION',     '2.9.0' );
+define( 'LABT_VERSION', '2.10.0' );
 define( 'LABT_PLUGIN_FILE', __FILE__ );
-define( 'LABT_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) ); // trailing slash
-define( 'LABT_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );  // trailing slash
-define( 'LABT_TEXT_DOMAIN', 'landing-ab-test' );
+define( 'LABT_PLUGIN_DIR', plugin_dir_path( __FILE__ ) ); // trailing slash.
+define( 'LABT_PLUGIN_URL', plugin_dir_url( __FILE__ ) );  // trailing slash.
 
 /*
  * ---------------------------------------------------------------------------
- *  Composer autoloader (GeoIP2 reader library, reads the .mmdb file)
+ *  Composer autoloader (MaxMind DB reader, reads the .mmdb file)
  * ---------------------------------------------------------------------------
  *  The geo-targeting feature depends on geoip2/geoip2, installed via
  *  Composer into vendor/. We load the autoloader IF it exists but we do
@@ -95,20 +93,22 @@ unset( $labt_autoload );
  *  LABT_Plugin last (because boot() references the others).
  * ---------------------------------------------------------------------------
  */
-require_once LABT_PLUGIN_DIR . 'includes/countries.php';             // country data (functions only)
-require_once LABT_PLUGIN_DIR . 'includes/class-labt-geo.php';        // IP + country lookup helper
-require_once LABT_PLUGIN_DIR . 'includes/class-labt-activator.php';  // schema install + upgrade
-require_once LABT_PLUGIN_DIR . 'includes/class-labt-campaigns.php';  // test runs (campaign records)
-require_once LABT_PLUGIN_DIR . 'includes/class-labt-analytics.php';  // event recording + stats
-require_once LABT_PLUGIN_DIR . 'includes/class-labt-redirector.php'; // frontend redirect logic
-require_once LABT_PLUGIN_DIR . 'includes/class-labt-settings.php';   // admin UI + save handlers
-require_once LABT_PLUGIN_DIR . 'includes/class-labt-history.php';    // history screen + actions
+require_once LABT_PLUGIN_DIR . 'includes/functions.php';             // Shared helpers (request check).
+require_once LABT_PLUGIN_DIR . 'includes/countries.php';             // country data (functions only).
+require_once LABT_PLUGIN_DIR . 'includes/class-labt-geo.php';        // IP + country lookup helper.
+require_once LABT_PLUGIN_DIR . 'includes/class-labt-activator.php';  // schema install + upgrade.
+require_once LABT_PLUGIN_DIR . 'includes/class-labt-campaigns.php';  // test runs (campaign records).
+require_once LABT_PLUGIN_DIR . 'includes/class-labt-analytics.php';  // event recording + stats.
+require_once LABT_PLUGIN_DIR . 'includes/class-labt-redirector.php'; // frontend redirect logic.
+require_once LABT_PLUGIN_DIR . 'includes/class-labt-settings.php';   // admin UI + save handlers.
+require_once LABT_PLUGIN_DIR . 'includes/class-labt-setup-form.php'; // Save / Start / Stop form posts.
+require_once LABT_PLUGIN_DIR . 'includes/class-labt-history.php';    // history screen + actions.
 require_once LABT_PLUGIN_DIR . 'includes/class-labt-winner.php';     // "send everyone to the winner"
-require_once LABT_PLUGIN_DIR . 'includes/class-labt-results.php';    // verdict + split check (statistics)
-require_once LABT_PLUGIN_DIR . 'includes/class-labt-admin-bar.php';  // front-end admin bar menu
-require_once LABT_PLUGIN_DIR . 'includes/class-labt-seo.php';        // canonical on variants
-require_once LABT_PLUGIN_DIR . 'includes/class-labt-geoip-updater.php'; // optional monthly DB-IP updates
-require_once LABT_PLUGIN_DIR . 'includes/class-labt-plugin.php';     // main orchestrator
+require_once LABT_PLUGIN_DIR . 'includes/class-labt-results.php';    // verdict + split check (statistics).
+require_once LABT_PLUGIN_DIR . 'includes/class-labt-admin-bar.php';  // front-end admin bar menu.
+require_once LABT_PLUGIN_DIR . 'includes/class-labt-seo.php';        // canonical on variants.
+require_once LABT_PLUGIN_DIR . 'includes/class-labt-geoip-updater.php'; // optional monthly DB-IP updates.
+require_once LABT_PLUGIN_DIR . 'includes/class-labt-plugin.php';     // main orchestrator.
 
 /*
  * ---------------------------------------------------------------------------
@@ -121,7 +121,15 @@ require_once LABT_PLUGIN_DIR . 'includes/class-labt-plugin.php';     // main orc
  *  dbDelta.
  * ---------------------------------------------------------------------------
  */
-register_activation_hook( __FILE__, array( 'LABT_Activator', 'install' ) );
+register_activation_hook(
+	__FILE__,
+	static function () {
+		LABT_Activator::install();
+		// Deactivation cleared the weekly country-database check; restore it
+		// if the update switch is still on.
+		LABT_GeoIP_Updater::ensure_schedule();
+	}
+);
 
 // Deactivation: stop the weekly country-database download (if one was set
 // up). Settings and data are kept until the plugin is deleted.

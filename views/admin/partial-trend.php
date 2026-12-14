@@ -4,6 +4,7 @@
  * conversion rate so far (Analytics + History). Plain table + CSS bars.
  *
  * Variables expected in scope:
+ *
  *  @var array $lab_trend LABT_Analytics::get_trend(): unit 'day'|'week', rows.
  *
  * @package Landing_AB_Test

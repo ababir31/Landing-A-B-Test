@@ -13,6 +13,7 @@
  * -----------------------------------------------------------------------------
  *  Variables expected in scope
  * -----------------------------------------------------------------------------
+ *
  *  @var string $letter      'A' or 'B'.
  *  @var string $slug        'a' or 'b'.
  *  @var array  $metrics     ['assignments' => int, 'conversions' => int, 'cr' => float]

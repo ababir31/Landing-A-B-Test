@@ -84,7 +84,9 @@ echo; echo "Upgrade (triggered by one anonymous front-end request)"
 code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE/")
 result "front-end request after the update succeeds (HTTP $code)" "$(is "$code" 200)"
 
-result "schema version is 2.0" "$(is "$(php_eval 'echo get_option("landing_ab_test_schema_version");')" "2.0")"
+result "schema version is 2.1" "$(is "$(php_eval 'echo get_option("landing_ab_test_schema_version");')" "2.1")"
+idx=$(php_eval 'global $wpdb; $k = array_unique( $wpdb->get_col( "SHOW INDEX FROM {$wpdb->prefix}landing_ab_events", 2 ) ); sort( $k ); echo implode( ",", $k );')
+result "events indexes after the upgrade: only the two in use" "$(is "$idx" "PRIMARY,campaign_time,visitor_cmp")" "got '$idx'"
 result "campaigns table exists" "$(is "$(php_eval 'global $wpdb; echo $wpdb->get_var("SHOW TABLES LIKE \"{$wpdb->prefix}landing_ab_campaigns\"") ? 1 : 0;')" 1)"
 result "events.campaign_id column added" "$(is "$(php_eval 'global $wpdb; echo $wpdb->get_var("SHOW COLUMNS FROM {$wpdb->prefix}landing_ab_events LIKE \"campaign_id\"") ? 1 : 0;')" 1)"
 

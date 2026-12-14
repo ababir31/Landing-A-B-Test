@@ -1,5 +1,5 @@
 <?php
-// phpcs:ignoreFile -- test file. Uses the REAL GeoIP2 reader + bundled DB-IP .mmdb.
+// phpcs:ignoreFile -- test file. Uses the REAL MaxMind DB reader + bundled DB-IP .mmdb.
 
 suite( 'Geo mode (real DB-IP database)' );
 
@@ -112,6 +112,15 @@ test( 'tampered country cookie is ignored and re-resolved', function () use ( $g
 	labt_reset( $geo );
 	$_COOKIE['landing_ab_country_c1'] = 'USA'; // malformed: 3 letters
 	$_SERVER['REMOTE_ADDR']          = '103.4.145.1';
+	labt_visit( 2 );
+	check_same( 'http://example.test/offer-b/', labt_run_request()['url'] );
+} );
+
+test( 'admin preview ignores a malformed country (?lab_preview_country=USA) and uses the real one', function () use ( $geo ) {
+	labt_reset( $geo );
+	$GLOBALS['labt']['admin_user'] = true;
+	labt_query( 'lab_preview_country=USA' );
+	$_SERVER['REMOTE_ADDR'] = '103.4.145.1'; // BD
 	labt_visit( 2 );
 	check_same( 'http://example.test/offer-b/', labt_run_request()['url'] );
 } );

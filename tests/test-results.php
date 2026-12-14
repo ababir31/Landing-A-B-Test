@@ -98,3 +98,12 @@ test( 'title links to the page in a new tab; Home Page only for the Original; mi
 	check( false !== strpos( LABT_Settings::page_link( 0, true ), 'Home Page' ), 'Original = Home Page' );
 	check_same( '-', LABT_Settings::page_link( 999 ), 'deleted page' );
 } );
+
+test( 'export link: current test by range, a past test by id, always with a nonce', function () {
+	$now  = LABT_Analytics::export_url( 7 );
+	$past = LABT_Analytics::export_url( 0, 42 );
+	check( false !== strpos( $now, 'action=landing_ab_test_export_csv' ) && false !== strpos( $now, 'days=7' ), $now );
+	check( false === strpos( $now, 'campaign=' ), 'current test carries no id' );
+	check( false !== strpos( $past, 'campaign=42' ) && false !== strpos( $past, 'days=0' ), $past );
+	check( false !== strpos( $now, '_wpnonce=' ) && false !== strpos( $past, '_wpnonce=' ), 'nonce' );
+} );

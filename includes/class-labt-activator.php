@@ -53,6 +53,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Creates and upgrades the database tables. See the file header for details.
+ */
 class LABT_Activator {
 
 	/**
@@ -63,8 +66,15 @@ class LABT_Activator {
 	 *
 	 *   1.0  events table                         (plugin 2.0 – 2.1)
 	 *   2.0  campaigns table + events.campaign_id (plugin 2.2)
+	 *   2.1  events indexes: 5 → 2 (plugin 2.9.3), see drop_unused_indexes()
 	 */
-	const SCHEMA_VERSION = '2.0';
+	const SCHEMA_VERSION = '2.1';
+
+	/**
+	 * Events indexes that no query uses any more (dropped by the 2.1
+	 * upgrade). dbDelta() only adds indexes, never removes them.
+	 */
+	const UNUSED_EVENT_INDEXES = array( 'campaign_stats', 'campaign_event', 'created_at', 'visitor_campaign' );
 
 	/**
 	 * Name of the option that remembers the installed schema version.
@@ -132,12 +142,11 @@ class LABT_Activator {
 		 *                    otherwise.
 		 *   created_at       UTC timestamp when the event happened.
 		 *
-		 * Indexes:
-		 *   campaign_stats   Stats per campaign / event type / variant.
-		 *   visitor_cmp      Dedup + conversion join per visitor and campaign.
-		 *   created_at       Date-range filters.
-		 *   campaign_event, visitor_campaign  Pre-2.0 indexes, kept so
-		 *                    dbDelta doesn't fight existing installs.
+		 * Indexes (every visit writes to each one, so only the two the
+		 * queries need):
+		 *   campaign_time    Analytics, trend, countries and CSV: one test,
+		 *                    one event type, a date range.
+		 *   visitor_cmp      Duplicate check per visit + the conversion join.
 		 */
 		$sql_events = "CREATE TABLE $events (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -149,11 +158,8 @@ class LABT_Activator {
 			country char(2) DEFAULT NULL,
 			created_at datetime NOT NULL,
 			PRIMARY KEY  (id),
-			KEY campaign_stats (campaign_id, event_type, variant),
-			KEY visitor_cmp (visitor_hash, campaign_id),
-			KEY campaign_event (original_page_id, event_type, variant),
-			KEY created_at (created_at),
-			KEY visitor_campaign (visitor_hash, original_page_id)
+			KEY campaign_time (campaign_id, event_type, created_at),
+			KEY visitor_cmp (visitor_hash, campaign_id)
 		) $charset_collate;";
 
 		/*
@@ -191,8 +197,24 @@ class LABT_Activator {
 		if ( version_compare( '' === $from ? '0' : $from, '2.0', '<' ) ) {
 			LABT_Campaigns::migrate_from_v1();
 		}
+		// After the migration above, which still filters by original_page_id.
+		self::drop_unused_indexes();
 
 		update_option( self::SCHEMA_VERSION_OPTION, self::SCHEMA_VERSION );
+	}
+
+	/**
+	 * Removes the events indexes listed in UNUSED_EVENT_INDEXES, where they
+	 * exist. Each one cost a write on every visit and none is read (see the
+	 * index notes in install()). Safe to run again: missing ones are skipped.
+	 */
+	private static function drop_unused_indexes() {
+		global $wpdb;
+		$table    = self::events_table();
+		$existing = $wpdb->get_col( "SHOW INDEX FROM $table", 2 ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- table name from $wpdb->prefix; schema change.
+		foreach ( array_intersect( self::UNUSED_EVENT_INDEXES, array_unique( (array) $existing ) ) as $index ) {
+			$wpdb->query( "ALTER TABLE $table DROP INDEX $index" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- fixed names from UNUSED_EVENT_INDEXES; schema upgrade.
+		}
 	}
 
 	/**
@@ -213,7 +235,7 @@ class LABT_Activator {
 		}
 		if ( ! add_option( self::UPGRADE_LOCK_OPTION, time(), '', 'no' ) ) {
 			if ( time() - (int) get_option( self::UPGRADE_LOCK_OPTION ) < 300 ) {
-				return; // another request is upgrading right now
+				return; // another request is upgrading right now.
 			}
 			update_option( self::UPGRADE_LOCK_OPTION, time(), false );
 		}

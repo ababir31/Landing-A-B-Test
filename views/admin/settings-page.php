@@ -9,7 +9,7 @@
  *
  *    - Save form (Original page, Variant A/B cards, Method, Campaign toggle)
  *    - Toggle form (Start/Stop campaign — separate form so Save isn't needed)
- *    - "Current configuration" read-only summary
+ *    - "Saved setup" read-only summary
  *
  * -----------------------------------------------------------------------------
  *  Variables expected in scope
@@ -31,12 +31,6 @@
 defined( 'ABSPATH' ) || exit;
 ?>
 <div class="wrap">
-	<?php /* -------- Page header (title + campaign toggle + save button)
-	         The toggle and submit button live visually in this header but
-	         need to post with the main <form id="lab-main-form"> below.
-	         HTML5's `form=` attribute associates an input with a form by
-	         ID regardless of DOM nesting, so no JS is needed.
-	         -------- */ ?>
 	<?php
 	/* -------- Current test status (shown as a badge in the header) -------- */
 	$lab_status = $campaign ? $campaign['status'] : '';
@@ -57,12 +51,15 @@ defined( 'ABSPATH' ) || exit;
 		$lab_badge_class = 'lab-status--draft';
 	}
 	?>
-	<?php /* -------- Page header: title, status, Save, and the ONE Start/Stop
-	         control. The buttons sit visually here but submit the main
-	         <form id="lab-main-form"> below via HTML5's form= attribute.
-	         Start / Stop add lab_toggle=start|stop, so whatever is on screen
-	         is saved together with the status change.
-	         -------- */ ?>
+	<?php
+	/*
+	 * Page header: title, status, Save, and the ONE Start/Stop
+	 * control. The buttons sit visually here but submit the main
+	 * <form id="lab-main-form"> below via HTML5's form= attribute.
+	 * Start / Stop add lab_toggle=start|stop, so whatever is on screen
+	 * is saved together with the status change.
+	 */
+	?>
 	<div class="lab-page-header">
 		<h1><?php esc_html_e( 'Landing A/B Test', 'landing-ab-test' ); ?></h1>
 		<div class="lab-page-header__actions">
@@ -71,9 +68,13 @@ defined( 'ABSPATH' ) || exit;
 				<?php esc_html_e( 'Save', 'landing-ab-test' ); ?>
 			</button>
 			<?php if ( $is_running ) : ?>
-				<?php /* Opens the Stop dialog below (admin.js). Without the
-				         dialog (old browser / JS off) it falls back to a
-				         plain confirm and stops without a winner. */ ?>
+				<?php
+				/*
+				 * Opens the Stop dialog below (admin.js). Without the
+				 * dialog (old browser / JS off) it falls back to a
+				 * plain confirm and stops without a winner.
+				 */
+				?>
 				<button type="submit" form="lab-main-form" name="lab_toggle" value="stop" class="button lab-button-stop"
 					data-lab-stop-dialog="lab-stop-dialog"
 					data-lab-confirm="<?php echo esc_attr__( 'Stop this test? Its results will be frozen and saved. Visitors will see the Original page again.', 'landing-ab-test' ); ?>">
@@ -88,15 +89,25 @@ defined( 'ABSPATH' ) || exit;
 	</div>
 
 	<?php if ( $is_running && $live_stats ) : ?>
-		<?php /* -------- Stop dialog: last look at the numbers + outcome.
-		         Its fields belong to the main form (form= attribute). -------- */ ?>
+		<?php
+		/*
+		 * Stop dialog: last look at the numbers + outcome.
+		 * Its fields belong to the main form (form= attribute).
+		 */
+		?>
 		<dialog id="lab-stop-dialog" class="lab-stop-dialog" aria-labelledby="lab-stop-dialog-title">
 			<h2 id="lab-stop-dialog-title"><?php esc_html_e( 'Stop this test?', 'landing-ab-test' ); ?></h2>
 			<p><?php esc_html_e( 'Its results are frozen and kept in History. Visitors see the Original page again.', 'landing-ab-test' ); ?></p>
 			<table class="lab-stop-dialog__stats">
 				<thead><tr><th></th><th><?php esc_html_e( 'Visitors', 'landing-ab-test' ); ?></th><th><?php esc_html_e( 'Conversions', 'landing-ab-test' ); ?></th><th><?php esc_html_e( 'Conv. rate', 'landing-ab-test' ); ?></th></tr></thead>
 				<tbody>
-					<?php foreach ( array( 'a' => 'A', 'b' => 'B' ) as $lab_slug => $lab_letter ) : $lab_m = $live_stats[ $lab_slug ]; ?>
+					<?php
+					foreach ( array(
+						'a' => 'A',
+						'b' => 'B',
+					) as $lab_slug => $lab_letter ) :
+											$lab_m = $live_stats[ $lab_slug ];
+						?>
 						<tr>
 							<th scope="row"><?php /* translators: %s: A or B */ printf( esc_html__( 'Variant %s', 'landing-ab-test' ), esc_html( $lab_letter ) ); ?></th>
 							<td><?php echo esc_html( number_format_i18n( $lab_m['assignments'] ) ); ?></td>
@@ -138,9 +149,13 @@ defined( 'ABSPATH' ) || exit;
 		</dialog>
 	<?php endif; ?>
 
-	<?php /* WordPress core JS moves admin notices to just after this marker.
-	         Without it, notices are inserted after the <h1> — i.e. INSIDE the
-	         flex header, wedged between the title and the Save button. */ ?>
+	<?php
+	/*
+	 * WordPress core JS moves admin notices to just after this marker.
+	 * Without it, notices are inserted after the <h1> — i.e. INSIDE the
+	 * flex header, wedged between the title and the Save button.
+	 */
+	?>
 	<hr class="wp-header-end" />
 
 	<?php
@@ -163,19 +178,24 @@ defined( 'ABSPATH' ) || exit;
 	<?php endif; ?>
 
 	<p>
-		<?php esc_html_e(
+		<?php
+		esc_html_e(
 			'Pick the page to test and two versions of it, decide who sees which, then start the test. Every test you run is kept in History with its own results.',
 			'landing-ab-test'
-		); ?>
+		);
+		?>
 	</p>
 
-	<?php /* -------- Validation + warning notices (Phase 4)
-	         Rendered from add_settings_error() queued during save. The
-	         admin-post handlers persist them via the "settings_errors"
-	         transient so they survive the wp_safe_redirect. Pass `false`
-	         for the $sanitize param — we've already sanitized in sanitize_options.
-	         Last arg `true` means hide duplicates of the same code/message.
-	         -------- */ ?>
+	<?php
+	/*
+	 * Validation + warning notices (Phase 4)
+	 * Rendered from add_settings_error() queued during save. The
+	 * admin-post handlers persist them via the "settings_errors"
+	 * transient so they survive the wp_safe_redirect. Pass `false`
+	 * for the $sanitize param — we've already sanitized in sanitize_options.
+	 * Last arg `true` means hide duplicates of the same code/message.
+	 */
+	?>
 	<?php
 	// Third arg MUST be false: `true` ("hide on update") suppresses every
 	// notice when ?settings-updated is present — i.e. right after a save,
@@ -194,7 +214,7 @@ defined( 'ABSPATH' ) || exit;
 	<?php // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query flag ?>
 	<?php if ( isset( $_GET['lab_notice'] ) ) : ?>
 		<?php
-		$notice = sanitize_key( wp_unslash( $_GET['lab_notice'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$notice      = sanitize_key( wp_unslash( $_GET['lab_notice'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$notice_text = '';
 		if ( 'cookies_reset' === $notice ) {
 			$notice_text = esc_html__( 'Done. Your browser is a new visitor for this test again. Open the Original page to be sent to A or B afresh.', 'landing-ab-test' );
@@ -221,14 +241,18 @@ defined( 'ABSPATH' ) || exit;
 		?>
 	<?php endif; ?>
 
-	<?php /* =========================================================
-	         THE FORM — three steps:
-	           1. Pages      (name, Original, Variant A/B)
-	           2. Split      (method, countries, advanced proxy)
-	           3. Goal       (conversion shortcode + where it was found)
-	         Save / Start / Stop live in the page header and submit this
-	         form through the form="lab-main-form" attribute.
-	         ========================================================= */ ?>
+	<?php
+	/*
+	 * =========================================================
+	 * THE FORM — three steps:
+	 * 1. Pages      (name, Original, Variant A/B)
+	 * 2. Split      (method, countries, advanced proxy)
+	 * 3. Goal       (conversion shortcode + where it was found)
+	 * Save / Start / Stop live in the page header and submit this
+	 * form through the form="lab-main-form" attribute.
+	 * =========================================================
+	 */
+	?>
 	<form id="lab-main-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-running="<?php echo $is_running ? '1' : '0'; ?>">
 		<?php wp_nonce_field( LABT_Settings::NONCE_ACTION ); ?>
 		<input type="hidden" name="action" value="landing_ab_test_save" />
@@ -326,7 +350,10 @@ defined( 'ABSPATH' ) || exit;
 
 			<div class="lab-variants-grid lab-geo-only">
 				<?php
-				foreach ( array( 'A' => 'a', 'B' => 'b' ) as $letter => $slug ) {
+				foreach ( array(
+					'A' => 'a',
+					'B' => 'b',
+				) as $letter => $slug ) {
 					$countries = (array) $options[ 'variant_' . $slug . '_countries' ];
 					require LABT_PLUGIN_DIR . 'views/admin/partial-variant-countries.php';
 				}
@@ -447,11 +474,14 @@ defined( 'ABSPATH' ) || exit;
 			</div>
 		</section>
 
-		<?php /* -------- Changing a RUNNING test
-		         Revealed by admin.js once the pages, method or countries
-		         differ from what the running test uses. Without JS the
-		         server default ("new") applies and a notice explains it.
-		         -------- */ ?>
+		<?php
+		/*
+		 * Changing a RUNNING test
+		 * Revealed by admin.js once the pages, method or countries
+		 * differ from what the running test uses. Without JS the
+		 * server default ("new") applies and a notice explains it.
+		 */
+		?>
 		<?php if ( $is_running ) : ?>
 			<div id="lab-change-mode" class="notice notice-warning inline lab-change-mode" hidden>
 				<p><strong><?php esc_html_e( 'This test is running and you changed what it tests.', 'landing-ab-test' ); ?></strong></p>
@@ -476,11 +506,15 @@ defined( 'ABSPATH' ) || exit;
 	<?php /* -------- Read-only "what did we save" card -------- */ ?>
 	<?php require LABT_PLUGIN_DIR . 'views/admin/partial-config-summary.php'; ?>
 
-	<?php /* =========================================================
-	         ADMIN TOOLS (Phase 6)
-	         Testing helpers — reset the caller's own cookies, open the
-	         Original URL forcing a specific variant or country.
-	         ========================================================= */ ?>
+	<?php
+	/*
+	 * =========================================================
+	 * ADMIN TOOLS (Phase 6)
+	 * Testing helpers — reset the caller's own cookies, open the
+	 * Original URL forcing a specific variant or country.
+	 * =========================================================
+	 */
+	?>
 	<h2><?php esc_html_e( 'Try it yourself', 'landing-ab-test' ); ?></h2>
 
 	<div class="lab-admin-tools">
@@ -489,10 +523,12 @@ defined( 'ABSPATH' ) || exit;
 		<div class="lab-tool">
 			<h3><?php esc_html_e( 'Be a new visitor again', 'landing-ab-test' ); ?></h3>
 			<p class="description">
-				<?php esc_html_e(
+				<?php
+				esc_html_e(
 					'Your browser remembers which version you were shown. This forgets it (in your browser only), so you can go through the test again without a private window.',
 					'landing-ab-test'
-				); ?>
+				);
+				?>
 			</p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<?php wp_nonce_field( LABT_Settings::NONCE_ACTION ); ?>
@@ -506,10 +542,12 @@ defined( 'ABSPATH' ) || exit;
 			<div class="lab-tool">
 				<h3><?php esc_html_e( 'See a variant', 'landing-ab-test' ); ?></h3>
 				<p class="description">
-					<?php esc_html_e(
+					<?php
+					esc_html_e(
 						'Opens the Original page as if you had been sent to the version you pick. Works only for you while logged in, and is not counted in the results.',
 						'landing-ab-test'
-					); ?>
+					);
+					?>
 				</p>
 				<div class="lab-tool__row">
 					<label for="lab-preview-variant">
@@ -538,10 +576,12 @@ defined( 'ABSPATH' ) || exit;
 			<div class="lab-tool">
 				<h3><?php esc_html_e( 'See the page as a visitor from…', 'landing-ab-test' ); ?></h3>
 				<p class="description">
-					<?php esc_html_e(
+					<?php
+					esc_html_e(
 						'When splitting by country: opens the Original page as if you were visiting from the country you pick. Works only for you while logged in, and is not counted in the results.',
 						'landing-ab-test'
-					); ?>
+					);
+					?>
 				</p>
 				<div class="lab-tool__row">
 					<label for="lab-preview-country">

@@ -1,6 +1,6 @@
 <?php
 /**
- * "Current configuration" summary partial.
+ * "Saved setup" summary partial.
  *
  * -----------------------------------------------------------------------------
  *  What this renders
@@ -12,6 +12,7 @@
  * -----------------------------------------------------------------------------
  *  Variables expected in scope
  * -----------------------------------------------------------------------------
+ *
  *  @var array  $options         The full options array from get_option().
  *  @var string $original_label  Pre-formatted label for the Original page
  *                               (e.g. "Sale Page (http://site/sale/)").
@@ -39,7 +40,7 @@ $countries_b_display = $options['variant_b_countries']
 // Human-readable label for the trusted-proxy mode. Keep in sync with the
 // <select> options in views/admin/settings-page.php. Falls back to the raw
 // stored value if some future setting slips in without a label here.
-$proxy_mode_labels = array(
+$proxy_mode_labels  = array(
 	'direct'          => esc_html__( 'Directly', 'landing-ab-test' ),
 	'cloudflare'      => esc_html__( 'Through Cloudflare', 'landing-ab-test' ),
 	'x_real_ip'       => esc_html__( 'Through an Nginx proxy', 'landing-ab-test' ),

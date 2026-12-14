@@ -25,6 +25,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * History screen: list of past tests, test detail and its actions. See the file header for details.
+ */
 class LABT_History {
 
 	/** Admin page slug. */
@@ -52,19 +55,16 @@ class LABT_History {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Actions
+	// Actions
 	// -------------------------------------------------------------------------
 
 	/**
-	 * admin-post handler for every history form.
+	 * Handles every History form (admin-post).
 	 */
 	public static function handle_action() {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Insufficient permissions.', 'landing-ab-test' ), '', array( 'response' => 403 ) );
-		}
-		check_admin_referer( self::NONCE_ACTION );
+		labt_verify_request( self::NONCE_ACTION );
 
-		$do   = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : '';
+		$task = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : '';
 		$id   = isset( $_POST['campaign'] ) ? (int) $_POST['campaign'] : 0;
 		$data = array(
 			'winner' => isset( $_POST['winner'] ) ? sanitize_key( wp_unslash( $_POST['winner'] ) ) : '',
@@ -72,11 +72,24 @@ class LABT_History {
 			'name'   => isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '',
 		);
 
-		$result = self::perform( $do, $id, $data );
+		$result = self::perform( $task, $id, $data );
 
 		$url = $result['to_settings']
-			? add_query_arg( array( 'page' => LABT_Settings::PAGE_SLUG, 'lab_notice' => $result['notice'] ), admin_url( 'admin.php' ) )
-			: self::url( array_filter( array( 'campaign' => $result['campaign'], 'lab_notice' => $result['notice'] ) ) );
+			? add_query_arg(
+				array(
+					'page'       => LABT_Settings::PAGE_SLUG,
+					'lab_notice' => $result['notice'],
+				),
+				admin_url( 'admin.php' )
+			)
+			: self::url(
+				array_filter(
+					array(
+						'campaign'   => $result['campaign'],
+						'lab_notice' => $result['notice'],
+					)
+				)
+			);
 
 		wp_safe_redirect( $url );
 		exit;
@@ -86,95 +99,98 @@ class LABT_History {
 	 * Carries out one history action. Separate from the HTTP handler so it
 	 * can be tested directly.
 	 *
-	 * @param string $do   Action name.
+	 * @param string $task Action name.
 	 * @param int    $id   Campaign ID.
-	 * @param array  $data ['winner' => string, 'notes' => string, 'name' => string]
-	 * @return array{notice: string, campaign: int, to_settings: bool}
-	 *               notice   — key of the message to show
-	 *               campaign — test to show afterwards (0 = the list)
-	 *               to_settings — open the Settings screen instead
+	 * @param array  $data ['winner' => string, 'notes' => string, 'name' => string].
+	 * @return array{notice: string, campaign: int, to_settings: bool} See result().
 	 */
-	public static function perform( $do, $id, array $data = array() ) {
-		$id       = (int) $id;
-		$campaign = LABT_Campaigns::get( $id );
-		$out      = array( 'notice' => '', 'campaign' => 0, 'to_settings' => false );
-		if ( ! $campaign ) {
-			$out['notice'] = 'not_found';
-			return $out;
+	public static function perform( $task, $id, array $data = array() ) {
+		$id = (int) $id;
+		if ( ! LABT_Campaigns::get( $id ) ) {
+			return self::result( 'not_found' );
 		}
 
-		switch ( $do ) {
+		switch ( $task ) {
 			case 'save_result':
-				LABT_Campaigns::set_result( $id, isset( $data['winner'] ) ? $data['winner'] : '', isset( $data['notes'] ) ? $data['notes'] : '' );
-				$name = isset( $data['name'] ) ? trim( (string) $data['name'] ) : '';
-				if ( '' !== $name ) {
-					$name = function_exists( 'mb_substr' ) ? mb_substr( $name, 0, 100 ) : substr( $name, 0, 100 );
-					LABT_Campaigns::update( $id, array( 'name' => $name ) );
-					self::sync_current_name( $id, $name );
-				}
-				$out['notice']   = 'saved';
-				$out['campaign'] = $id;
-				break;
+				self::save_result( $id, $data );
+				return self::result( 'saved', $id );
 
 			case 'duplicate':
 				$current = LABT_Campaigns::current();
 				if ( $current && LABT_Campaigns::STATUS_RUNNING === $current['status'] ) {
-					$out['notice']   = 'stop_first_duplicate';
-					$out['campaign'] = $id;
-					break;
+					return self::result( 'stop_first_duplicate', $id );
 				}
-				$new_id = LABT_Campaigns::duplicate( $id );
-				LABT_Settings::use_campaign( $new_id );
-				$out['notice']      = 'duplicated';
-				$out['to_settings'] = true;
-				break;
+				// The copy becomes a draft on Test Setup, ready to review and start.
+				LABT_Settings::use_campaign( LABT_Campaigns::duplicate( $id ) );
+				return self::result( 'duplicated', 0, true );
 
 			case 'archive':
-				$out['notice'] = LABT_Campaigns::archive( $id ) ? 'archived' : 'stop_first';
-				if ( 'archived' === $out['notice'] ) {
-					self::detach_if_current( $id );
-				} else {
-					$out['campaign'] = $id;
+				if ( ! LABT_Campaigns::archive( $id ) ) {
+					return self::result( 'stop_first', $id );
 				}
-				break;
+				self::detach_if_current( $id );
+				return self::result( 'archived' );
 
 			case 'unarchive':
 				LABT_Campaigns::unarchive( $id );
-				$out['notice']   = 'unarchived';
-				$out['campaign'] = $id;
-				break;
+				return self::result( 'unarchived', $id );
 
 			case 'delete':
-				$out['notice'] = LABT_Campaigns::delete( $id ) ? 'deleted' : 'stop_first';
-				if ( 'deleted' === $out['notice'] ) {
-					if ( LABT_Winner::is_applied( $id ) ) {
-						LABT_Winner::clear();
-					}
-					self::detach_if_current( $id );
-				} else {
-					$out['campaign'] = $id;
+				if ( ! LABT_Campaigns::delete( $id ) ) {
+					return self::result( 'stop_first', $id );
 				}
-				break;
+				if ( LABT_Winner::is_applied( $id ) ) {
+					LABT_Winner::clear();
+				}
+				self::detach_if_current( $id );
+				return self::result( 'deleted' );
 
 			case 'apply_winner':
-				$reason          = LABT_Winner::apply( $id );
-				$out['notice']   = ( '' === $reason ) ? 'winner_applied' : 'winner_' . $reason;
-				$out['campaign'] = $id;
-				break;
+				$reason = LABT_Winner::apply( $id );
+				return self::result( '' === $reason ? 'winner_applied' : 'winner_' . $reason, $id );
 
 			case 'stop_winner':
 				if ( LABT_Winner::is_applied( $id ) ) {
 					LABT_Winner::clear();
 				}
-				$out['notice']   = 'winner_stopped';
-				$out['campaign'] = $id;
-				break;
+				return self::result( 'winner_stopped', $id );
 
 			default:
-				$out['notice']   = 'unknown_action';
-				$out['campaign'] = $id;
+				return self::result( 'unknown_action', $id );
 		}
-		return $out;
+	}
+
+	/**
+	 * What perform() reports back.
+	 *
+	 * @param string $notice      Key of the message to show.
+	 * @param int    $campaign    Test to show afterwards (0 = the list).
+	 * @param bool   $to_settings Open Test Setup instead.
+	 * @return array{notice: string, campaign: int, to_settings: bool}
+	 */
+	private static function result( $notice, $campaign = 0, $to_settings = false ) {
+		return array(
+			'notice'      => $notice,
+			'campaign'    => (int) $campaign,
+			'to_settings' => (bool) $to_settings,
+		);
+	}
+
+	/**
+	 * Saves the outcome (winner, notes) and an optional new name.
+	 *
+	 * @param int   $id   Campaign ID.
+	 * @param array $data ['winner' => string, 'notes' => string, 'name' => string].
+	 */
+	private static function save_result( $id, array $data ) {
+		LABT_Campaigns::set_result( $id, isset( $data['winner'] ) ? $data['winner'] : '', isset( $data['notes'] ) ? $data['notes'] : '' );
+		$name = isset( $data['name'] ) ? trim( (string) $data['name'] ) : '';
+		if ( '' === $name ) {
+			return;
+		}
+		$name = function_exists( 'mb_substr' ) ? mb_substr( $name, 0, 100 ) : substr( $name, 0, 100 );
+		LABT_Campaigns::update( $id, array( 'name' => $name ) );
+		self::sync_current_name( $id, $name );
 	}
 
 	/**
@@ -212,7 +228,7 @@ class LABT_History {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Page
+	// Page
 	// -------------------------------------------------------------------------
 
 	/**
@@ -235,12 +251,12 @@ class LABT_History {
 		if ( $campaign_id > 0 ) {
 			$campaign = LABT_Campaigns::get( $campaign_id );
 			if ( $campaign ) {
-				$results    = LABT_Campaigns::results( $campaign );
-				$is_current = ( $campaign_id === $current_id );
-				$is_running = LABT_Campaigns::STATUS_RUNNING === $campaign['status'];
-				$verdict    = LABT_Results::verdict( $results['a'], $results['b'] );
-				$lab_trend      = LABT_Analytics::get_trend( $campaign_id, 0, $is_running ? time() : 0 );
-				$lab_countries  = 'geo' === $campaign['method'] ? LABT_Analytics::get_countries( $campaign_id, 0 ) : array();
+				$results       = LABT_Campaigns::results( $campaign );
+				$is_current    = ( $campaign_id === $current_id );
+				$is_running    = LABT_Campaigns::STATUS_RUNNING === $campaign['status'];
+				$verdict       = LABT_Results::verdict( $results['a'], $results['b'] );
+				$lab_trend     = LABT_Analytics::get_trend( $campaign_id, 0, $is_running ? time() : 0 );
+				$lab_countries = 'geo' === $campaign['method'] ? LABT_Analytics::get_countries( $campaign_id, 0 ) : array();
 				require LABT_PLUGIN_DIR . 'views/admin/history-detail.php';
 				return;
 			}
@@ -285,7 +301,7 @@ class LABT_History {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Formatting helpers for the views
+	// Formatting helpers for the views
 	// -------------------------------------------------------------------------
 
 	/**

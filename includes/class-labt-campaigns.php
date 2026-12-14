@@ -45,6 +45,9 @@ defined( 'ABSPATH' ) || exit;
 // interpolated; every value goes through $wpdb->prepare().
 // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
+/**
+ * Test records (campaigns): create, start, stop, archive, and their frozen results. See the file header for details.
+ */
 class LABT_Campaigns {
 
 	const STATUS_DRAFT    = 'draft';
@@ -56,6 +59,8 @@ class LABT_Campaigns {
 	const SETUP_FIELDS = array( 'original_page_id', 'variant_a_page_id', 'variant_b_page_id', 'method', 'countries_a', 'countries_b' );
 
 	/**
+	 * The campaigns table name.
+	 *
 	 * @return string Fully prefixed table name.
 	 */
 	public static function table() {
@@ -64,14 +69,14 @@ class LABT_Campaigns {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Read
+	// Read
 	// -------------------------------------------------------------------------
 
 	/**
 	 * Returns one campaign as an array, or null.
 	 *
-	 * countries_a / countries_b are decoded to arrays and final_stats to an
-	 * array (or null).
+	 * The country lists (countries_a, countries_b) are decoded to arrays and
+	 * final_stats to an array (or null).
 	 *
 	 * @param int $id Campaign ID.
 	 * @return array|null
@@ -98,6 +103,8 @@ class LABT_Campaigns {
 	}
 
 	/**
+	 * Turns a raw database row into a campaign array (types and JSON decoded).
+	 *
 	 * @param array $row Raw DB row.
 	 * @return array
 	 */
@@ -115,7 +122,7 @@ class LABT_Campaigns {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Write
+	// Write
 	// -------------------------------------------------------------------------
 
 	/**
@@ -236,7 +243,7 @@ class LABT_Campaigns {
 	}
 
 	// -------------------------------------------------------------------------
-	//  History
+	// History
 	// -------------------------------------------------------------------------
 
 	/** Allowed values for the winner field. 'none' = no clear winner. */
@@ -370,7 +377,7 @@ class LABT_Campaigns {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Setup helpers
+	// Setup helpers
 	// -------------------------------------------------------------------------
 
 	/**
@@ -434,7 +441,7 @@ class LABT_Campaigns {
 	}
 
 	// -------------------------------------------------------------------------
-	//  Migration from ≤ 2.1 (no campaigns table)
+	// Migration from ≤ 2.1 (no campaigns table)
 	// -------------------------------------------------------------------------
 
 	/**
@@ -566,6 +573,8 @@ class LABT_Campaigns {
 	}
 
 	/**
+	 * A page's title for test names; 0 is the Home Page.
+	 *
 	 * @param int $id Page ID (0 = home).
 	 * @return string
 	 */

@@ -4,6 +4,7 @@
  * country, where they were sent, conversions and rate. Plain table + CSS bars.
  *
  * Variables expected in scope:
+ *
  *  @var array $lab_countries LABT_Analytics::get_countries().
  *
  * @package Landing_AB_Test
@@ -14,14 +15,14 @@ defined( 'ABSPATH' ) || exit;
 if ( empty( $lab_countries ) ) {
 	return;
 }
-$all_visitors = array_sum( array_column( $lab_countries, 'visitors' ) );
-$names        = labt_get_country_list();
-$dest_names   = array(
+$all_visitors      = array_sum( array_column( $lab_countries, 'visitors' ) );
+$lab_country_names = labt_get_country_list();
+$dest_names        = array(
 	'a' => __( 'Variant A', 'landing-ab-test' ),
 	'b' => __( 'Variant B', 'landing-ab-test' ),
 	'o' => __( 'Original', 'landing-ab-test' ),
 );
-$any_original = false;
+$any_original      = false;
 ?>
 <section class="lab-detail lab-countries" aria-labelledby="lab-countries-title" data-lab-countries="<?php echo esc_attr( count( $lab_countries ) ); ?>">
 	<h2 id="lab-countries-title"><?php esc_html_e( 'By country', 'landing-ab-test' ); ?></h2>
@@ -57,7 +58,7 @@ $any_original = false;
 					if ( '' === $row['code'] ) {
 						$name = __( 'Not located', 'landing-ab-test' );
 					} else {
-						$name = isset( $names[ $row['code'] ] ) ? $names[ $row['code'] ] . ' (' . $row['code'] . ')' : $row['code'];
+						$name = isset( $lab_country_names[ $row['code'] ] ) ? $lab_country_names[ $row['code'] ] . ' (' . $row['code'] . ')' : $row['code'];
 					}
 					?>
 					<tr>

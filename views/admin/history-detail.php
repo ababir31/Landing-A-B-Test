@@ -3,6 +3,7 @@
  * One test from the history: setup, results, outcome form and actions.
  *
  * Variables in scope (from LABT_History::render_page()):
+ *
  *   @var array      $campaign    Campaign record.
  *   @var array      $results     Frozen (finished) or live (running/draft) stats.
  *   @var bool       $is_current  Is this the test the Settings screen shows?
@@ -25,15 +26,18 @@ $is_frozen  = in_array( $c['status'], array( LABT_Campaigns::STATUS_STOPPED, LAB
 /**
  * Renders a small form posting one history action.
  */
-$lab_action = static function ( $do, $label, $class = 'button', $confirm = '' ) use ( $c ) {
+$lab_action = static function ( $task, $label, $css_class = 'button', $confirm = '' ) use ( $c ) {
 	?>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="lab-inline-form"
-		<?php if ( $confirm ) : ?>onsubmit="return confirm('<?php echo esc_js( $confirm ); ?>');"<?php endif; ?>>
+		<?php
+		if ( $confirm ) :
+			?>
+			onsubmit="return confirm('<?php echo esc_js( $confirm ); ?>');"<?php endif; ?>>
 		<?php wp_nonce_field( LABT_History::NONCE_ACTION ); ?>
 		<input type="hidden" name="action" value="landing_ab_test_history" />
-		<input type="hidden" name="do" value="<?php echo esc_attr( $do ); ?>" />
+		<input type="hidden" name="do" value="<?php echo esc_attr( $task ); ?>" />
 		<input type="hidden" name="campaign" value="<?php echo esc_attr( $c['id'] ); ?>" />
-		<button type="submit" class="<?php echo esc_attr( $class ); ?>"><?php echo esc_html( $label ); ?></button>
+		<button type="submit" class="<?php echo esc_attr( $css_class ); ?>"><?php echo esc_html( $label ); ?></button>
 	</form>
 	<?php
 };
@@ -80,9 +84,9 @@ $countries = static function ( array $codes ) {
 		</span>
 	</h2>
 	<?php
-	$stats     = $results;
-	$days      = 0;
-	$setup_url = admin_url( 'admin.php?page=' . LABT_Settings::PAGE_SLUG );
+	$stats           = $results;
+	$days            = 0;
+	$setup_url       = admin_url( 'admin.php?page=' . LABT_Settings::PAGE_SLUG );
 	$lab_verdict_tag = 'h3';
 	require LABT_PLUGIN_DIR . 'views/admin/partial-verdict.php';
 	$leader_slug = in_array( $verdict['state'], array( 'leading', 'winner' ), true ) ? $verdict['leader'] : '';
@@ -206,7 +210,7 @@ $countries = static function ( array $codes ) {
 	<?php /* -------- Actions -------- */ ?>
 	<h2><?php esc_html_e( 'Actions', 'landing-ab-test' ); ?></h2>
 	<div class="lab-history-actions">
-		<a class="button" href="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'landing_ab_test_export_csv', 'days' => 0, 'campaign' => $c['id'] ), admin_url( 'admin-post.php' ) ), 'landing_ab_test_export_csv' ) ); ?>">
+		<a class="button" href="<?php echo esc_url( LABT_Analytics::export_url( 0, (int) $c['id'] ) ); ?>">
 			<?php esc_html_e( 'Export raw data (CSV)', 'landing-ab-test' ); ?>
 		</a>
 		<?php $lab_action( 'duplicate', __( 'Duplicate as a new test', 'landing-ab-test' ) ); ?>

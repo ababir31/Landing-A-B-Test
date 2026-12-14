@@ -18,6 +18,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Toolbar menu on the front end: test status and preview links for admins. See the file header for details.
+ */
 class LABT_Admin_Bar {
 
 	/** Top-level node ID. */
@@ -31,7 +34,7 @@ class LABT_Admin_Bar {
 	}
 
 	/**
-	 * admin_bar_menu callback.
+	 * Adds the test menu to the toolbar (admin_bar_menu callback).
 	 *
 	 * @param WP_Admin_Bar $bar Admin bar.
 	 */
@@ -58,7 +61,7 @@ class LABT_Admin_Bar {
 				'a' => (int) $options['variant_a_page_id'],
 				'b' => (int) $options['variant_b_page_id'],
 			);
-			$where = self::where( $original, $pages );
+			$where    = self::where( $original, $pages );
 			if ( '' === $where ) {
 				return array();
 			}
@@ -67,10 +70,13 @@ class LABT_Admin_Bar {
 				'a'        => __( 'A/B test: Variant A', 'landing-ab-test' ),
 				'b'        => __( 'A/B test: Variant B', 'landing-ab-test' ),
 			);
-			$base  = LABT_Settings::original_url( $options );
-			$nodes = array( self::top( $labels[ $where ], admin_url( 'admin.php?page=' . LABT_Settings::PAGE_SLUG_ANALYTICS ) ) );
+			$base   = LABT_Settings::original_url( $options );
+			$nodes  = array( self::top( $labels[ $where ], admin_url( 'admin.php?page=' . LABT_Settings::PAGE_SLUG_ANALYTICS ) ) );
 			if ( $base ) {
-				foreach ( array( 'a' => 'A', 'b' => 'B' ) as $v => $letter ) {
+				foreach ( array(
+					'a' => 'A',
+					'b' => 'B',
+				) as $v => $letter ) {
 					$nodes[] = self::child(
 						'preview-' . $v,
 						/* translators: %s: A or B */

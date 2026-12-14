@@ -8,7 +8,7 @@
 function labt_save( array $changes = array(), $toggle = '', $mode = 'new' ) {
 	$GLOBALS['labt']['notices'] = array();
 	$input = array_merge( LABT_Settings::get_options(), $changes );
-	return LABT_Settings::apply_campaign_changes( $input, $toggle, $mode );
+	return LABT_Setup_Form::apply_campaign_changes( $input, $toggle, $mode );
 }
 
 /** A clean site with no plugin settings saved yet. */
@@ -259,7 +259,7 @@ test( 'running test → running campaign; all events kept and linked', function 
 	check_same( '2', $c['cookie_key'], 'keeps the old cookie name' );
 	check_same( '2026-11-01 10:00:00', $c['started_at'] );
 	check_same( 1, $opt['campaign_active'] );
-	check_same( '2.0', get_option( 'landing_ab_test_schema_version' ) );
+	check_same( '2.1', get_option( 'landing_ab_test_schema_version' ) );
 
 	$s = LABT_Analytics::get_stats( $c['id'], 0 );
 	check_same( array( 1, 1, 1 ), array( $s['a']['assignments'], $s['b']['assignments'], $s['b']['conversions'] ), 'same totals' );
@@ -310,7 +310,7 @@ test( 'fresh install (no settings, no data) → no campaign', function () {
 	unset( $GLOBALS['labt']['wp_options']['landing_ab_test_schema_version'] );
 	LABT_Activator::maybe_install();
 	check_same( 0, labt_campaign_count() );
-	check_same( '2.0', get_option( 'landing_ab_test_schema_version' ) );
+	check_same( '2.1', get_option( 'landing_ab_test_schema_version' ) );
 } );
 
 test( 'upgrade lock: a second request does not run the upgrade at the same time', function () {
@@ -334,4 +334,83 @@ test( 'during the upgrade window (no campaign yet) the redirector stands still',
 	labt_visit( 2 );
 	check_same( null, labt_run_request()['url'] );
 	check_same( array(), labt_events() );
+} );
+
+suite( 'Form input rules (sanitize_options)' );
+
+test( 'choices are clamped, the Original\'s "nothing chosen" means Home Page, unknown countries are dropped', function () {
+	labt_reset();
+	$GLOBALS['labt']['notices'] = array();
+	$o = LABT_Settings::sanitize_options(
+		array(
+			'original_page_id'     => -1,
+			'redirection_method'   => 'evil',
+			'trusted_proxy_header' => 'evil',
+			'variant_a_countries'  => array( 'US', 'ZZ', 'us', 'USA' ),
+			'variant_b_countries'  => array( 'BD' ),
+		)
+	);
+	check_same( 0, $o['original_page_id'], 'Home Page' );
+	check_same( 'random', $o['redirection_method'] );
+	check_same( 'direct', $o['trusted_proxy_header'] );
+	check_same( array( 'US' ), $o['variant_a_countries'] );
+	check_same( array(), $GLOBALS['labt']['notices'], 'nothing to warn about' );
+} );
+
+test( 'a country on both lists is kept (A wins) but warned about', function () {
+	labt_reset();
+	$GLOBALS['labt']['notices'] = array();
+	$o = LABT_Settings::sanitize_options(
+		array(
+			'variant_a_countries' => array( 'US', 'GB' ),
+			'variant_b_countries' => array( 'GB', 'BD' ),
+		)
+	);
+	check_same( array( 'GB', 'BD' ), $o['variant_b_countries'] );
+	check_same( array( 'country_overlap' ), $GLOBALS['labt']['notices'] );
+} );
+
+test( 'after Start, the saved option points at the running test (the front end reads only this)', function () {
+	labt_fresh_site();
+	labt_save( LABT_SETUP );
+	$saved = labt_save( array(), 'start' );
+	$opt   = LABT_Settings::get_options();
+	$c     = LABT_Campaigns::current();
+	check_same( 1, (int) $opt['campaign_active'] );
+	check_same( (int) $c['id'], (int) $opt['campaign_id'] );
+	check_same( $c['cookie_key'], $opt['cookie_key'] );
+	check_same( (int) $saved['campaign_id'], (int) $opt['campaign_id'], 'returns what it saved' );
+} );
+
+test( 'Save repairs a switch that says "running" for a stopped test, so the front end stops redirecting', function () {
+	labt_fresh_site();
+	labt_save( LABT_SETUP );
+	$id = (int) labt_save( array(), 'start' )['campaign_id'];
+	LABT_Campaigns::stop( $id ); // stopped elsewhere; the option still says active
+	$opt                    = LABT_Settings::get_options();
+	$opt['campaign_active'] = 1;
+	update_option( LABT_Settings::OPTION_NAME, $opt );
+	labt_save(); // plain Save, nothing changed
+	check_same( 0, (int) LABT_Settings::get_options()['campaign_active'] );
+} );
+
+test( 'schema 2.1 upgrade drops the unused event indexes and keeps the rest (safe to run twice)', function () {
+	labt_fresh_site();
+	$pdo = $GLOBALS['wpdb']->pdo;
+	foreach ( array( 'campaign_stats', 'created_at', 'visitor_campaign', 'campaign_event' ) as $old ) {
+		$pdo->exec( "CREATE INDEX $old ON wp_landing_ab_events (campaign_id)" );
+	}
+	$pdo->exec( 'CREATE INDEX visitor_cmp ON wp_landing_ab_events (visitor_hash, campaign_id)' );
+	update_option( LABT_Activator::SCHEMA_VERSION_OPTION, '2.0' );
+	$names = function () use ( $pdo ) {
+		$n = $pdo->query( "SELECT name FROM pragma_index_list('wp_landing_ab_events')" )->fetchAll( PDO::FETCH_COLUMN );
+		sort( $n );
+		return $n;
+	};
+	LABT_Activator::maybe_install();
+	check_same( array( 'visitor_cmp' ), $names(), 'only the index in use is left (dbDelta adds campaign_time on MySQL)' );
+	check_same( '2.1', get_option( LABT_Activator::SCHEMA_VERSION_OPTION ) );
+	LABT_Activator::install();
+	check_same( array( 'visitor_cmp' ), $names(), 'second run changes nothing' );
+	$pdo->exec( 'DROP INDEX visitor_cmp' );
 } );

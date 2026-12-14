@@ -5,7 +5,7 @@
 function labt_finished_with_winner( $winner = 'b' ) {
 	labt_fresh_site();
 	$id = labt_save( LABT_SETUP, 'start' )['campaign_id'];
-	LABT_Settings::apply_campaign_changes( LABT_Settings::get_options(), 'stop', 'new', array( 'winner' => $winner, 'notes' => null ) );
+	LABT_Setup_Form::apply_campaign_changes( LABT_Settings::get_options(), 'stop', 'new', array( 'winner' => $winner, 'notes' => null ) );
 	return $id;
 }
 
@@ -79,12 +79,12 @@ test( 'starting any test switches the winner redirect off; the test then runs no
 test( 'Stop dialog with "send everyone to the winner" applies it; without A/B winner it is skipped', function () {
 	labt_fresh_site();
 	$id = labt_save( LABT_SETUP, 'start' )['campaign_id'];
-	LABT_Settings::apply_campaign_changes( LABT_Settings::get_options(), 'stop', 'new', array( 'winner' => 'a', 'notes' => null, 'apply' => true ) );
+	LABT_Setup_Form::apply_campaign_changes( LABT_Settings::get_options(), 'stop', 'new', array( 'winner' => 'a', 'notes' => null, 'apply' => true ) );
 	check_same( array( $id, 'a', 7 ), array( LABT_Winner::get()['campaign_id'], LABT_Winner::get()['variant'], LABT_Winner::get()['target_page_id'] ) );
 
 	labt_fresh_site();
 	labt_save( LABT_SETUP, 'start' );
-	LABT_Settings::apply_campaign_changes( LABT_Settings::get_options(), 'stop', 'new', array( 'winner' => '', 'notes' => null, 'apply' => true ) );
+	LABT_Setup_Form::apply_campaign_changes( LABT_Settings::get_options(), 'stop', 'new', array( 'winner' => '', 'notes' => null, 'apply' => true ) );
 	check_same( null, LABT_Winner::get() );
 } );
 

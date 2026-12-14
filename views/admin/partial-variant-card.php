@@ -44,7 +44,7 @@ defined( 'ABSPATH' ) || exit;
 
 // Derive the field names from the slug so there's no copy-paste between
 // Variant A and Variant B. If someone ever renames these, it only changes here.
-$page_field_id    = 'variant_' . $slug . '_page_id';
+$page_field_id = 'variant_' . $slug . '_page_id';
 ?>
 <div class="lab-variant-card lab-variant-<?php echo esc_attr( $slug ); ?>">
 
@@ -67,9 +67,13 @@ $page_field_id    = 'variant_' . $slug . '_page_id';
 		<select id="<?php echo esc_attr( $page_field_id ); ?>" name="<?php echo esc_attr( $page_field_id ); ?>" class="lab-page-select" required>
 			<option value="0" data-url=""><?php esc_html_e( 'Select a page', 'landing-ab-test' ); ?></option>
 			<?php foreach ( $pages as $p ) : ?>
-				<?php /* data-url carries the permalink so admin.js can update the
-				         preview chip live when the admin changes the dropdown,
-				         without needing a REST call. */ ?>
+				<?php
+				/*
+				 * data-url carries the permalink so admin.js can update the
+				 * preview chip live when the admin changes the dropdown,
+				 * without needing a REST call.
+				 */
+				?>
 				<option value="<?php echo esc_attr( $p->ID ); ?>" data-url="<?php echo esc_attr( get_permalink( $p ) ); ?>" <?php selected( $page_id, $p->ID ); ?>>
 					<?php echo esc_html( $p->post_title ); ?>
 				</option>

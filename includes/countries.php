@@ -6,11 +6,11 @@
  *  What this file is
  * -----------------------------------------------------------------------------
  *  A pure data provider — no classes, no hooks fired on load, just two helper
- *  functions used by the admin picker and by the "Current configuration" card.
+ *  functions used by the admin picker and by the "Saved setup" card.
  *
  *  The list below is the complete ISO 3166-1 alpha-2 country list (as of the
  *  2024 revision, ~249 entries). This is the same code scheme the country
- *  database (DB-IP, read via the GeoIP2 reader) returns from `$record->country->isoCode`, so no mapping
+ *  database (DB-IP, read via the MaxMind DB reader) returns in `country.iso_code`, so no mapping
  *  layer is needed between what the admin picks and what the Redirector sees
  *  at runtime.
  *
@@ -80,7 +80,7 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 		$countries = array(
 
 			// -----------------------------------------------------------------
-			//  AFRICA
+			// AFRICA
 			// -----------------------------------------------------------------
 			'DZ' => 'Algeria',
 			'AO' => 'Angola',
@@ -142,7 +142,7 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 			'ZW' => 'Zimbabwe',
 
 			// -----------------------------------------------------------------
-			//  AMERICAS — Northern America
+			// AMERICAS — Northern America
 			// -----------------------------------------------------------------
 			'BM' => 'Bermuda',
 			'CA' => 'Canada',
@@ -151,7 +151,7 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 			'US' => 'United States',
 
 			// -----------------------------------------------------------------
-			//  AMERICAS — Central America
+			// AMERICAS — Central America
 			// -----------------------------------------------------------------
 			'BZ' => 'Belize',
 			'CR' => 'Costa Rica',
@@ -163,7 +163,7 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 			'PA' => 'Panama',
 
 			// -----------------------------------------------------------------
-			//  AMERICAS — Caribbean
+			// AMERICAS — Caribbean
 			// -----------------------------------------------------------------
 			'AI' => 'Anguilla',
 			'AG' => 'Antigua and Barbuda',
@@ -195,7 +195,7 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 			'VI' => 'U.S. Virgin Islands',
 
 			// -----------------------------------------------------------------
-			//  AMERICAS — South America
+			// AMERICAS — South America
 			// -----------------------------------------------------------------
 			'AR' => 'Argentina',
 			'BO' => 'Bolivia',
@@ -213,7 +213,7 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 			'VE' => 'Venezuela',
 
 			// -----------------------------------------------------------------
-			//  ASIA — Central
+			// ASIA — Central
 			// -----------------------------------------------------------------
 			'KZ' => 'Kazakhstan',
 			'KG' => 'Kyrgyzstan',
@@ -222,7 +222,7 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 			'UZ' => 'Uzbekistan',
 
 			// -----------------------------------------------------------------
-			//  ASIA — East
+			// ASIA — East
 			// -----------------------------------------------------------------
 			'CN' => 'China',
 			'HK' => 'Hong Kong',
@@ -234,7 +234,7 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 			'TW' => 'Taiwan',
 
 			// -----------------------------------------------------------------
-			//  ASIA — South
+			// ASIA — South
 			// -----------------------------------------------------------------
 			'AF' => 'Afghanistan',
 			'BD' => 'Bangladesh',
@@ -247,7 +247,7 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 			'LK' => 'Sri Lanka',
 
 			// -----------------------------------------------------------------
-			//  ASIA — Southeast
+			// ASIA — Southeast
 			// -----------------------------------------------------------------
 			'BN' => 'Brunei',
 			'KH' => 'Cambodia',
@@ -262,7 +262,7 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 			'VN' => 'Vietnam',
 
 			// -----------------------------------------------------------------
-			//  ASIA — Western (Middle East)
+			// ASIA — Western (Middle East)
 			// -----------------------------------------------------------------
 			'AM' => 'Armenia',
 			'AZ' => 'Azerbaijan',
@@ -284,7 +284,7 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 			'YE' => 'Yemen',
 
 			// -----------------------------------------------------------------
-			//  EUROPE — Eastern
+			// EUROPE — Eastern
 			// -----------------------------------------------------------------
 			'BY' => 'Belarus',
 			'BG' => 'Bulgaria',
@@ -298,7 +298,7 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 			'UA' => 'Ukraine',
 
 			// -----------------------------------------------------------------
-			//  EUROPE — Northern
+			// EUROPE — Northern
 			// -----------------------------------------------------------------
 			'AX' => 'Åland Islands',
 			'DK' => 'Denmark',
@@ -318,7 +318,7 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 			'GB' => 'United Kingdom',
 
 			// -----------------------------------------------------------------
-			//  EUROPE — Southern
+			// EUROPE — Southern
 			// -----------------------------------------------------------------
 			'AL' => 'Albania',
 			'AD' => 'Andorra',
@@ -338,7 +338,7 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 			'ES' => 'Spain',
 
 			// -----------------------------------------------------------------
-			//  EUROPE — Western
+			// EUROPE — Western
 			// -----------------------------------------------------------------
 			'AT' => 'Austria',
 			'BE' => 'Belgium',
@@ -351,7 +351,7 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 			'CH' => 'Switzerland',
 
 			// -----------------------------------------------------------------
-			//  OCEANIA
+			// OCEANIA
 			// -----------------------------------------------------------------
 			'AS' => 'American Samoa',
 			'AU' => 'Australia',
@@ -380,9 +380,9 @@ if ( ! function_exists( 'labt_get_country_list' ) ) {
 			'WF' => 'Wallis and Futuna',
 
 			// -----------------------------------------------------------------
-			//  TERRITORIES & OTHER
-			//  (Rarely-visited territories, Antarctica, outlying islands.
-			//  Kept at the bottom so they don't clutter the top of the picker.)
+			// TERRITORIES & OTHER
+			// (Rarely-visited territories, Antarctica, outlying islands.
+			// Kept at the bottom so they don't clutter the top of the picker.)
 			// -----------------------------------------------------------------
 			'AQ' => 'Antarctica',
 			'BV' => 'Bouvet Island',
@@ -413,7 +413,7 @@ if ( ! function_exists( 'labt_format_country_codes' ) ) {
 	/**
 	 * Converts an array of ISO codes into "Country Name (XX)" strings.
 	 *
-	 * Used by the admin "Current configuration" summary so the saved codes
+	 * Used by the admin "Saved setup" summary so the saved codes
 	 * read as human text instead of a bare "US, GB, DE".
 	 *
 	 * If a stored code is no longer in the picker list (e.g. the admin

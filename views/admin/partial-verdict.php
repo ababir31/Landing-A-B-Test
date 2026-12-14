@@ -3,6 +3,7 @@
  * Result panel: who is ahead, by how much, how confident (Analytics + History).
  *
  * Variables expected in scope:
+ *
  *  @var array    $verdict      LABT_Results::verdict().
  *  @var array    $stats        ['a' => metrics, 'b' => metrics] (assignments, conversions, cr).
  *  @var bool     $is_running   Running test ("is ahead") or finished ("did better").
@@ -20,7 +21,7 @@ if ( 'no_data' === $verdict['state'] ) {
 }
 // Heading level: h2 on Analytics; History nests the panel under "Results" (h3).
 $lab_verdict_tag = ( isset( $lab_verdict_tag ) && 'h3' === $lab_verdict_tag ) ? 'h3' : 'h2';
-$fmt_rate = static function ( $metrics ) {
+$fmt_rate        = static function ( $metrics ) {
 	return $metrics['assignments'] > 0 ? number_format_i18n( $metrics['cr'], 1 ) . '%' : '-';
 };
 ?>

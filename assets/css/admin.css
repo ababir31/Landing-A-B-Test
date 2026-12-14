@@ -168,7 +168,7 @@
 }
 
 .toplevel_page_landing-ab-test-settings .lab-variant-a .lab-variant-badge { background: #2271b1; }
-.toplevel_page_landing-ab-test-settings .lab-variant-b .lab-variant-badge { background: #d63638; }
+.toplevel_page_landing-ab-test-settings .lab-variant-b .lab-variant-badge { background: #b35000; }
 
 .toplevel_page_landing-ab-test-settings .lab-variant-field {
     margin-bottom: 18px;
@@ -234,9 +234,10 @@
     text-decoration: underline;
 }
 
-/* Variant B uses its own accent for the view link */
+/* Variant B uses its own accent for the view link (orange: tells A and B apart
+   for colour-blind readers too; red would read as "losing") */
 .toplevel_page_landing-ab-test-settings .lab-variant-b .lab-view-link {
-    color: #d63638;
+    color: #b35000;
 }
 
 /* --- Descriptions -------------------------------------- */
@@ -786,7 +787,7 @@
     flex-shrink: 0;
 }
 .lab-stat-card.lab-variant-a .lab-variant-badge { background: #2271b1; }
-.lab-stat-card.lab-variant-b .lab-variant-badge { background: #d63638; }
+.lab-stat-card.lab-variant-b .lab-variant-badge { background: #b35000; }
 
 /* --- Campaign header strip ----------------------------- */
 .lab-campaign-header {
@@ -1139,7 +1140,7 @@
 	color: #fff; font-size: 10px; font-weight: 700; text-align: center; margin-left: 4px;
 }
 .lab-history__variant--a { background: #2271b1; }
-.lab-history__variant--b { background: #d63638; }
+.lab-history__variant--b { background: #b35000; }
 .lab-history__sep { color: #a7aaad; margin: 0 2px; }
 .lab-history__win { font-weight: 700; color: #00a32a; }
 .lab-history__win::before { content: "★ "; }
@@ -1295,9 +1296,10 @@ details.lab-analytics-note > p { margin: 8px 0 0; }
 	border-radius: 0 5px 5px 0;
 }
 .lab-bar--a     { background: #2271b1; }
-.lab-bar--b     { background: #d63638; }
+.lab-bar--b     { background: #b35000; }
 .lab-bar--share { background: #8c8f94; }
 .lab-bar-cell__value { font-variant-numeric: tabular-nums; vertical-align: middle; }
 @media (forced-colors: active) {
 	.lab-bar { background: CanvasText; }
 }
+.lab-table-scroll + .description { margin-top: 8px; }

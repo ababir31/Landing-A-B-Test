@@ -76,6 +76,6 @@ $any_original = false;
 		</table>
 	</div>
 	<?php if ( $any_original ) : ?>
-		<p class="description"><?php esc_html_e( 'Visitors who stayed on the Original are not part of the test, so their conversions are not counted ("-"). Rates count only visitors sent to A or B.', 'landing-ab-test' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Visitors who stayed on the Original are not part of the test, so their conversions and rate are left empty. Rates count only visitors sent to A or B.', 'landing-ab-test' ); ?></p>
 	<?php endif; ?>
 </section>

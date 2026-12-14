@@ -4,7 +4,7 @@ Tags: ab testing, landing page, split test, conversion, geo location
 Requires at least: 5.3
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 2.8.0
+Stable tag: 2.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,16 @@ If you change the pages, the split method or (by country) the countries, you cho
 4. History: every test with its results, winner and notes.
 
 == Changelog ==
+
+= 2.9.0 =
+
+Analytics polish.
+
+* Changed: Variant B is now orange instead of red, so it no longer reads as "losing" and stays easy to tell apart from blue for colour-blind readers.
+* Changed: the time range on Analytics applies as soon as you pick it (the Apply button remains when JavaScript is off).
+* Changed: page names on the Analytics and History cards link to the page and open it in a new tab, instead of spelling out the URL.
+* Changed: "Export CSV" is now "Export raw data (CSV)", to say it contains every visit rather than the summary.
+* Accessibility: clearer heading order on Analytics and History for screen reader users.
 
 = 2.8.0 =
 
@@ -293,6 +303,12 @@ This is a significant refactor-and-features release. **Breaking change for sites
 * Initial release with sticky A/B testing functionality.
 
 == Upgrade Notice ==
+
+= 2.9.0 =
+Analytics polish: Variant B is orange instead of red, the time range applies straight away, and card page names link to the page. No database changes.
+
+= 2.8.0 =
+Adds day by day and by country tables to Analytics and History. Requires WordPress 5.3 or later. No database changes.
 
 = 2.7.0 =
 Analytics now shows who is ahead and how confident you can be, and warns about setups that make the numbers wrong. No database changes.

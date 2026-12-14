@@ -77,6 +77,7 @@
 		initStopDialog();
 		initCopyButtons();
 		initPageSearch();
+		initAutoSubmit();
 	}
 
 	/* ========================================================================
@@ -557,6 +558,26 @@
 	 * entries always stay, so the saved choice never changes by filtering.
 	 */
 	var PAGE_SEARCH_MIN = 15;
+
+	/**
+	 * <select data-lab-autosubmit>: apply the choice straight away (Analytics
+	 * time range). The form's own button stays for browsers without JS;
+	 * with JS it is hidden because it has nothing left to do.
+	 */
+	function initAutoSubmit() {
+		document.querySelectorAll( 'select[data-lab-autosubmit]' ).forEach( function ( select ) {
+			var form = select.form;
+			if ( ! form ) {
+				return;
+			}
+			form.querySelectorAll( 'input[type="submit"], button[type="submit"]' ).forEach( function ( button ) {
+				button.hidden = true;
+			} );
+			select.addEventListener( 'change', function () {
+				form.submit();
+			} );
+		} );
+	}
 
 	function initPageSearch() {
 		document.querySelectorAll( 'select.lab-page-select' ).forEach( function ( select ) {

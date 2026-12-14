@@ -985,6 +985,28 @@ class LABT_Settings {
 		return esc_html( $title ) . ' (' . esc_url( $url ) . ')';
 	}
 
+	/**
+	 * A page's title as a link that opens it in a new tab (Analytics and
+	 * History cards): shorter than label_for_page(), which spells out the URL.
+	 *
+	 * @param int  $id           Page ID.
+	 * @param bool $zero_is_home Treat 0 as the Home Page (Original only).
+	 * @return string HTML, or '-' when there is no such page.
+	 */
+	public static function page_link( $id, $zero_is_home = false ) {
+		$id = (int) $id;
+		if ( $id < 0 || ( 0 === $id && ! $zero_is_home ) ) {
+			return '-';
+		}
+		$url   = 0 === $id ? home_url( '/' ) : get_permalink( $id );
+		$title = 0 === $id ? __( 'Home Page', 'landing-ab-test' ) : get_the_title( $id );
+		if ( ! $url || '' === $title ) {
+			return '-';
+		}
+		return '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( $title )
+			. '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'landing-ab-test' ) . '</span></a>';
+	}
+
 	// -------------------------------------------------------------------------
 	//  Page render
 	// -------------------------------------------------------------------------

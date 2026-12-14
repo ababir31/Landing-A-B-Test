@@ -3,7 +3,7 @@
  * Plugin Name:       Landing A/B Test
  * Plugin URI:        https://github.com/ababir/Landing-A-B-Test
  * Description:       A/B test WordPress landing pages with sticky random assignment or geo-location (country) redirection. Includes privacy-safe analytics.
- * Version:           2.8.0
+ * Version:           2.9.0
  * Requires at least: 5.3
  * Requires PHP:      7.3
  * Author:            <a href="https://profiles.wordpress.org/ababir/">Abir</a>, <a href="https://profiles.wordpress.org/rsiddiqe/">Rasel</a>
@@ -61,7 +61,7 @@ defined( 'ABSPATH' ) || exit;
  *  WP directory guideline #15 requires all three to match.
  * ---------------------------------------------------------------------------
  */
-define( 'LABT_VERSION',     '2.8.0' );
+define( 'LABT_VERSION',     '2.9.0' );
 define( 'LABT_PLUGIN_FILE', __FILE__ );
 define( 'LABT_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) ); // trailing slash
 define( 'LABT_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );  // trailing slash

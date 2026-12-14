@@ -83,6 +83,7 @@ $countries = static function ( array $codes ) {
 	$stats     = $results;
 	$days      = 0;
 	$setup_url = admin_url( 'admin.php?page=' . LABT_Settings::PAGE_SLUG );
+	$lab_verdict_tag = 'h3';
 	require LABT_PLUGIN_DIR . 'views/admin/partial-verdict.php';
 	$leader_slug = in_array( $verdict['state'], array( 'leading', 'winner' ), true ) ? $verdict['leader'] : '';
 	?>
@@ -92,14 +93,14 @@ $countries = static function ( array $codes ) {
 		$slug       = 'a';
 		$metrics    = $results['a'];
 		$is_leader  = 'a' === $leader_slug;
-		$page_label = LABT_Settings::label_for_page( $c['variant_a_page_id'], false );
+		$page_label = LABT_Settings::page_link( $c['variant_a_page_id'] );
 		require LABT_PLUGIN_DIR . 'views/admin/partial-variant-stat-card.php';
 
 		$letter     = 'B';
 		$slug       = 'b';
 		$metrics    = $results['b'];
 		$is_leader  = 'b' === $leader_slug;
-		$page_label = LABT_Settings::label_for_page( $c['variant_b_page_id'], false );
+		$page_label = LABT_Settings::page_link( $c['variant_b_page_id'] );
 		require LABT_PLUGIN_DIR . 'views/admin/partial-variant-stat-card.php';
 		?>
 	</div>
@@ -206,7 +207,7 @@ $countries = static function ( array $codes ) {
 	<h2><?php esc_html_e( 'Actions', 'landing-ab-test' ); ?></h2>
 	<div class="lab-history-actions">
 		<a class="button" href="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'landing_ab_test_export_csv', 'days' => 0, 'campaign' => $c['id'] ), admin_url( 'admin-post.php' ) ), 'landing_ab_test_export_csv' ) ); ?>">
-			<?php esc_html_e( 'Export CSV', 'landing-ab-test' ); ?>
+			<?php esc_html_e( 'Export raw data (CSV)', 'landing-ab-test' ); ?>
 		</a>
 		<?php $lab_action( 'duplicate', __( 'Duplicate as a new test', 'landing-ab-test' ) ); ?>
 		<?php if ( LABT_Campaigns::STATUS_ARCHIVED === $c['status'] ) : ?>

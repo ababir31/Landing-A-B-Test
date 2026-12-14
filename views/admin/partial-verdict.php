@@ -18,6 +18,8 @@ defined( 'ABSPATH' ) || exit;
 if ( 'no_data' === $verdict['state'] ) {
 	return;
 }
+// Heading level: h2 on Analytics; History nests the panel under "Results" (h3).
+$lab_verdict_tag = ( isset( $lab_verdict_tag ) && 'h3' === $lab_verdict_tag ) ? 'h3' : 'h2';
 $fmt_rate = static function ( $metrics ) {
 	return $metrics['assignments'] > 0 ? number_format_i18n( $metrics['cr'], 1 ) . '%' : '-';
 };
@@ -51,7 +53,7 @@ $fmt_rate = static function ( $metrics ) {
 	);
 	?>
 	<section class="lab-verdict <?php echo esc_attr( $classes[ $verdict['state'] ] ); ?>" aria-labelledby="lab-verdict-title" data-lab-verdict="<?php echo esc_attr( $verdict['state'] . ':' . $verdict['leader'] ); ?>">
-		<h2 id="lab-verdict-title" class="lab-verdict__title">
+		<<?php echo esc_html( $lab_verdict_tag ); ?> id="lab-verdict-title" class="lab-verdict__title">
 			<?php
 			switch ( $verdict['state'] ) {
 				case 'too_early':
@@ -70,7 +72,7 @@ $fmt_rate = static function ( $metrics ) {
 					break;
 			}
 			?>
-		</h2>
+		</<?php echo esc_html( $lab_verdict_tag ); ?>>
 
 		<p class="lab-verdict__body">
 			<?php

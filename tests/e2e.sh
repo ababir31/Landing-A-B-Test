@@ -437,6 +437,23 @@ $_GET = array( "campaign" => $id ); wp_set_current_user( 1 ); ob_start(); LABT_H
 echo " | history: ", preg_match( "/data-lab-verdict=\"[^\"]+\"/", $h ) ? "verdict " : "no-verdict ", preg_match( "/data-lab-trend=\"day:1\"/", $h ) ? "trend " : "no-trend ", preg_match( "/data-lab-countries=\"4\"/", $h ) ? "countries " : "no-countries ", $errs ? implode( "|", $errs ) : "clean";')
 result "country test: 4 rows incl. Not located, Original rows show '-'; History page has panel, trend, countries" "$(is "$out" "4 not-located gb-dash clean | history: verdict trend countries clean")" "" "got '$out'"
 
+# ---------------------------------------- Phase 11: polish
+echo; echo "Analytics polish: links, time range, export label, headings"
+out=$(wp_cli eval "$LC $AN $NOTICES"'
+$save( array(), "stop" ); $id = $save( array( "campaign_name" => "e2e polish", "redirection_method" => "random" ), "start" )["campaign_id"];
+$fill( $id, "a", 120, 6 ); $fill( $id, "b", 120, 12 );
+$h = $page()["html"]; $r = array();
+$r[] = preg_match( "#<select id=\"lab-days\" name=\"days\" data-lab-autosubmit>#", $h ) ? "autosubmit" : "no-autosubmit";
+$r[] = ( false !== strpos( $h, "Export raw data (CSV)" ) && false === strpos( $h, "Export CSV" ) ) ? "export" : "no-export";
+$r[] = preg_match_all( "#<a href=\"[^\"]+\"(?=[^>]*target=\"_blank\")(?=[^>]*rel=\"noopener\")[^>]*>[^<]+<span class=\"screen-reader-text\">#", $h ) >= 2 ? "links" : "no-links";
+$r[] = preg_match( "#<h2 id=\"lab-verdict-title\"#", $h ) ? "verdict-h2" : "verdict-?";
+$save( array(), "stop" );
+$_GET = array( "campaign" => $id ); wp_set_current_user( 1 ); ob_start(); LABT_History::render_page(); $hh = ob_get_clean();
+$r[] = preg_match( "#<h3 id=\"lab-verdict-title\"#", $hh ) ? "history-h3" : "history-?";
+$r[] = false !== strpos( $hh, "Export raw data (CSV)" ) ? "history-export" : "history-no-export";
+echo implode( " ", $r ), " ", $errs ? implode( "|", $errs ) : "clean";')
+result "time range applies on change, page links open in a new tab, export label, panel heading level per page" "$(is "$out" "autosubmit export links verdict-h2 history-h3 history-export clean")" "" "got '$out'"
+
 # -------------------------------------------------------- Home Page as Original
 echo; echo "Home Page as Original"
 configure '"original_page_id":0'

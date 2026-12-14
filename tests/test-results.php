@@ -85,3 +85,16 @@ test( 'status comes from the test record; archived reads as stopped; no record â
 	check_same( array( 'running', 'geo' ), array_slice( array_values( LABT_Analytics::page_state( $opts, null ) ), 0, 2 ) );
 	check_same( 'draft', LABT_Analytics::page_state( array( 'campaign_active' => 0, 'redirection_method' => 'random' ), null )['status'] );
 } );
+
+suite( 'Page links on cards' );
+
+test( 'title links to the page in a new tab; Home Page only for the Original; missing pages show "-"', function () {
+	labt_reset();
+	$link = LABT_Settings::page_link( 7 );
+	check( false !== strpos( $link, 'href="http://example.test/offer-a/"' ) && false !== strpos( $link, 'target="_blank"' ) && false !== strpos( $link, 'rel="noopener"' ), $link );
+	check( false !== strpos( $link, 'screen-reader-text' ), 'tells screen readers it opens a new tab' );
+	check( false === strpos( strip_tags( $link ), 'http' ), 'URL is not spelled out' );
+	check_same( '-', LABT_Settings::page_link( 0 ), 'unset variant' );
+	check( false !== strpos( LABT_Settings::page_link( 0, true ), 'Home Page' ), 'Original = Home Page' );
+	check_same( '-', LABT_Settings::page_link( 999 ), 'deleted page' );
+} );

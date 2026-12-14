@@ -640,9 +640,9 @@ class LABT_Analytics {
 		$lab_countries      = 'geo' === $view['method'] ? self::get_countries( (int) $options['campaign_id'], $days ) : array();
 
 		// Pre-render permalink / labels for the view (keep the template dumb).
-		$variant_a_label = LABT_Settings::label_for_page( $options['variant_a_page_id'], false );
-		$variant_b_label = LABT_Settings::label_for_page( $options['variant_b_page_id'], false );
-		$original_label  = LABT_Settings::label_for_page( $original_id );
+		$variant_a_label = LABT_Settings::page_link( $options['variant_a_page_id'] );
+		$variant_b_label = LABT_Settings::page_link( $options['variant_b_page_id'] );
+		$original_label  = LABT_Settings::page_link( $original_id, true );
 
 		require LABT_PLUGIN_DIR . 'views/admin/analytics-page.php';
 	}

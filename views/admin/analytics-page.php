@@ -229,7 +229,7 @@ $fmt_rate     = static function ( $metrics ) {
 				<input type="hidden" name="page" value="<?php echo esc_attr( LABT_Settings::PAGE_SLUG_ANALYTICS ); ?>" />
 				<?php if ( $is_running ) : ?>
 					<label for="lab-days"><?php esc_html_e( 'Time range:', 'landing-ab-test' ); ?></label>
-					<select id="lab-days" name="days">
+					<select id="lab-days" name="days" data-lab-autosubmit>
 						<?php foreach ( $range_labels as $value => $label ) : ?>
 							<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $days, $value ); ?>><?php echo esc_html( $label ); ?></option>
 						<?php endforeach; ?>
@@ -239,11 +239,12 @@ $fmt_rate     = static function ( $metrics ) {
 					<span class="lab-analytics-filter__fixed"><?php esc_html_e( 'Showing the whole test.', 'landing-ab-test' ); ?></span>
 				<?php endif; ?>
 				<a class="button" href="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'landing_ab_test_export_csv', 'days' => $days ), admin_url( 'admin-post.php' ) ), 'landing_ab_test_export_csv' ) ); ?>">
-					<?php esc_html_e( 'Export CSV', 'landing-ab-test' ); ?>
+					<?php esc_html_e( 'Export raw data (CSV)', 'landing-ab-test' ); ?>
 				</a>
 			</form>
 
 			<?php /* ======================= Stat cards ======================= */ ?>
+			<h2 class="screen-reader-text"><?php esc_html_e( 'Results by version', 'landing-ab-test' ); ?></h2>
 			<div class="lab-stats-grid">
 				<?php
 				$leader_slug = in_array( $verdict['state'], array( 'leading', 'winner' ), true ) ? $verdict['leader'] : '';

@@ -26,7 +26,7 @@ Tick items off as they land.
 | 8 | Open country data (DB-IP Lite) ✅ | S | 7 |
 | 9 | Analytics: answer the question ✅ | M | 8 |
 | 10 | Analytics: detail (trend, countries) ✅ v2.8.0: get_trend / get_countries, partial-verdict/trend/countries on Analytics + History; unit 167, e2e 56, mutations 8/8 | M | 9 |
-| 11 | Analytics: polish | S | 9 |
+| 11 | Analytics: polish ✅ v2.9.0 | S | 9 |
 
 Each phase ends in a working, shippable plugin. Bump the version at the end of each phase.
 
@@ -226,6 +226,33 @@ From the Analytics audit (batch 1 of 3; batch 2 = Phase 10, batch 3 = Phase 11).
 | also | Copy | ✅ No em/en dashes in any plugin copy or the readme (user request); empty values show "-". Stat-card top strips removed (user request). |
 
 Tests: unit 161/161 (PHP 8.4 + 8.1; hand-worked z-test values); mutation checks 10/10; e2e 54/54 with synthetic events on throwaway tests, live data and pages unchanged.
+
+---
+
+## Phase 11 — Analytics: polish ✅ (done 2026-12-14, v2.9.0)
+
+| # | Change | Result |
+|---|---|---|
+| 11.1 | Variant B colour | ✅ `#d63638` (red, reads as "losing", clashes with error notices) → `#b35000` orange; 5.17:1 on white, same as A's blue. Red stays for errors and the danger zone only. |
+| 11.2 | Time range | ✅ `select[data-lab-autosubmit]` in `admin.js`: submits on change and hides the form's button; without JS the button still works. |
+| 11.3 | Page labels | ✅ `LABT_Settings::page_link()`: title linked, new tab, screen-reader note; replaces the spelled-out URL on Analytics and History cards. |
+| 11.4 | Export label | ✅ "Export raw data (CSV)" on Analytics and History. |
+| 11.5 | Headings | ✅ Analytics: h1 > h2 (result, results by version (screen-reader only), day by day, by country) > h3 cards. History nests the result panel under "Results" as h3 (`$lab_verdict_tag`). |
+
+Tests: unit 168/168 (PHP 8.4 + 8.1); mutation checks 3/3; e2e 57/57, live data unchanged; auto-submit checked in headless Chrome; visual check of the new colour.
+
+---
+
+## Phase 10 — Analytics: detail ✅ (done 2026-12-14, v2.8.0)
+
+| # | Change | Result |
+|---|---|---|
+| 10.1 | Trend | ✅ `LABT_Analytics::get_trend()`: cohort counting like `get_stats()`, rate so far per day (last row = overall rate), site-timezone days via UTC-hour buckets (portable SQL), gaps included, rows up to today while running, weekly (Monday) above 62 days. |
+| 10.2 | Countries | ✅ `LABT_Analytics::get_countries()`: visitors, destinations (a/b/o, mixed when lists changed mid-test), conversions; most visitors first, "Not located" last. Original rows show "-" (they can't convert). |
+| 10.3 | Shared templates | ✅ `partial-verdict.php`, `partial-trend.php`, `partial-countries.php` on Analytics and History detail (History gains the result panel and "Ahead" tag). |
+| 10.4 | Dates | ✅ `wp_date()` / `wp_timezone()` → requires WordPress 5.3. |
+
+Tests: unit 167/167 (PHP 8.4 + 8.1); mutation checks 8/8; e2e 56/56, live data unchanged; visual check via headless Chrome with WordPress admin CSS.
 
 ---
 

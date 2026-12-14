@@ -471,6 +471,9 @@ Landing-A-B-Test-main/
 │   │   ├── uses partial-variant-card.php twice (once for A, once for B)
 │   │   ├── uses partial-config-summary.php
 │   │   └── contains Save, Start/Stop, Reset-cookies and Preview tools
+│   ├── partial-verdict.php        Result panel (who is ahead, confidence) ← Analytics + History
+│   ├── partial-trend.php          "Day by day" table, CSS bars ← Analytics + History
+│   ├── partial-countries.php      "By country" table (country tests) ← Analytics + History
 │   ├── partial-variant-card.php    One variant box: page dropdown, "View" link, country picker
 │   ├── partial-config-summary.php  "Current configuration" box
 │   ├── analytics-page.php          The Analytics screen ← shown by render_admin_page()

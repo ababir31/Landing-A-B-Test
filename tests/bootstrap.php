@@ -131,6 +131,8 @@ function add_filter() {}
 function register_setting() {}
 function __( $s ) { return $s; }
 function esc_html__( $s ) { return $s; }
+function esc_url( $s ) { return (string) $s; }
+function home_url( $p = "" ) { return "http://example.test" . $p; }
 function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function wp_json_encode( $v ) { return json_encode( $v ); }
 function wp_parse_args( $args, $defaults = array() ) { return array_merge( $defaults, (array) $args ); }

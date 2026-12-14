@@ -1,0 +1,13 @@
+# Files left out of the release zip (wp dist-archive / WordPress.org deploy).
+/.git
+/.gitignore
+/.distignore
+/.idea
+/.vscode
+/.claude
+/.wordpress-org
+/tests
+/docs
+/reasoning.md
+/composer.json
+/composer.lock

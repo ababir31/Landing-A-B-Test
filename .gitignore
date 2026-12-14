@@ -1,0 +1,42 @@
+# -----------------------------------------------------------------------------
+#  Landing A/B Test — version control ignores
+# -----------------------------------------------------------------------------
+#  Anything listed here is deliberately kept OUT of the git repository.
+#  If you intentionally want to track one of these (e.g. an .idea/ file you
+#  need a teammate to see), add a negation like  !.idea/runConfigurations/
+#  below the broad ignore.
+# -----------------------------------------------------------------------------
+
+# IDE / editor state
+.idea/
+.vscode/
+.claude/
+*.sublime-workspace
+*.sublime-project
+
+# OS cruft
+.DS_Store
+Thumbs.db
+
+# Node — kept out even though we don't currently use it; if Phase 3+ ever
+# introduces a JS build step we want these ignored from day one.
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# PHP — vendor/ is intentionally tracked because the DB-IP country database and
+# its PHP reader ship bundled with the plugin (WP directory guideline #8
+# forbids loading code from external CDNs at runtime). Do NOT uncomment.
+# vendor/
+
+# Local WP / env
+.env
+.env.local
+
+# Build output, logs, backups
+/build/
+/dist/
+*.log
+*.bak
+*~

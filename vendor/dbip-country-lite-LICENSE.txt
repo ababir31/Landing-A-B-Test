@@ -1,0 +1,17 @@
+IP to Country Lite database by DB-IP (https://db-ip.com)
+
+File:     dbip-country-lite.mmdb
+Release:  December 2026 (dbip-country-lite-2026-12.mmdb.gz)
+SHA-1:    4b021e5c70e810a04ef3eee0eafe85b4b232dd9c  (unpacked .mmdb, as published by DB-IP)
+Source:   https://db-ip.com/db/download/ip-to-country-lite
+
+The IP to Country Lite database by DB-IP is licensed under a
+Creative Commons Attribution 4.0 International License (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+You are free to share and adapt it, including commercially, provided you
+give appropriate credit to DB-IP.com. Landing A/B Test credits DB-IP in its
+readme and on the Test Setup screen ("IP geolocation by DB-IP").
+
+The file is unmodified. It is read with the MaxMind DB reader library
+(vendor/maxmind-db, Apache License 2.0), which reads any .mmdb file.

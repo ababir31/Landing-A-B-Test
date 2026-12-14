@@ -1,0 +1,1303 @@
+/* =========================================================
+   Landing A/B Test — admin styles
+   Scoped to the plugin settings page only.
+   ========================================================= */
+
+.toplevel_page_landing-ab-test-settings #wpcontent {
+    padding-left: 24px;
+}
+
+.toplevel_page_landing-ab-test-settings .wrap {
+    max-width: 960px;
+    margin-top: 16px;
+}
+
+/* --- Page header (title + campaign toggle + save button) --
+   Flex row with h1 on the left, actions on the right. The
+   toggle and save button inside .lab-page-header__actions
+   are visually here but submit with the main form via the
+   HTML5 `form=` attribute (see settings-page.php). */
+.toplevel_page_landing-ab-test-settings .lab-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 16px 0 6px;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-page-header h1 {
+    font-size: 26px;
+    font-weight: 600;
+    padding: 0;
+    margin: 0;
+    color: #1d2327;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-page-header h1::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 26px;
+    background: linear-gradient(180deg, #2271b1, #72aee6);
+    border-radius: 3px;
+    transform: rotate(35deg);
+    margin-right: 12px;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-page-header__actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+}
+
+.toplevel_page_landing-ab-test-settings .wrap > p {
+    color: #50575e;
+    font-size: 14px;
+    margin: 0 0 24px;
+}
+
+/* --- Notices ------------------------------------------- */
+.toplevel_page_landing-ab-test-settings .notice {
+    border-radius: 6px;
+    border-left-width: 4px;
+    margin: 0 0 16px;
+}
+
+/* --- Form card ----------------------------------------- */
+.toplevel_page_landing-ab-test-settings form {
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-radius: 10px;
+    padding: 8px 28px 20px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+/* The table, its body and cells are all turned into plain blocks.
+   Previously only <tr> was block-level, so the <table> kept "auto"
+   table layout and grew to the natural width of its widest content
+   (a <select> sizes itself to its LONGEST page title). That pushed the
+   Original-page dropdown and every description past the card edge. */
+.toplevel_page_landing-ab-test-settings .form-table,
+.toplevel_page_landing-ab-test-settings .form-table tbody {
+    display: block;
+    width: 100%;
+    margin-top: 0;
+}
+
+.toplevel_page_landing-ab-test-settings .form-table tr {
+    display: block;
+    border-bottom: 1px solid #f0f0f1;
+    padding: 20px 0;
+}
+
+.toplevel_page_landing-ab-test-settings .form-table tr:last-child {
+    border-bottom: none;
+}
+
+.toplevel_page_landing-ab-test-settings .form-table th,
+.toplevel_page_landing-ab-test-settings .form-table td {
+    display: block;
+    padding: 0;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.toplevel_page_landing-ab-test-settings .form-table th {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1d2327;
+    margin-bottom: 10px;
+}
+
+.toplevel_page_landing-ab-test-settings .form-table th label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* --- Variant cards (side-by-side) ---------------------- */
+.toplevel_page_landing-ab-test-settings .lab-variants-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin: 20px 0 8px;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-variant-card {
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-radius: 10px;
+    padding: 20px 22px 22px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+/* Note: the top accent strip was removed in favour of the colored
+   badge in the card header. The strip created visual noise and the
+   badge already conveys which variant you're looking at. */
+
+.toplevel_page_landing-ab-test-settings .lab-variant-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 18px;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-variant-header h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-variant-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0;
+    line-height: 1;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-variant-a .lab-variant-badge { background: #2271b1; }
+.toplevel_page_landing-ab-test-settings .lab-variant-b .lab-variant-badge { background: #d63638; }
+
+.toplevel_page_landing-ab-test-settings .lab-variant-field {
+    margin-bottom: 18px;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-variant-field:last-child {
+    margin-bottom: 0;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-variant-field > label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1d2327;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* Selects inside cards fill the card width */
+.toplevel_page_landing-ab-test-settings .lab-variant-field select:not([multiple]) {
+    min-width: 0;
+    width: 100%;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-variant-field select[multiple] {
+    max-width: none;
+    width: 100%;
+    min-height: 180px;
+}
+
+/* --- Permalink preview chip ---------------------------- */
+.toplevel_page_landing-ab-test-settings .lab-page-preview {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: #f6f7f7;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-permalink {
+    flex: 1;
+    min-width: 0;
+    color: #50575e;
+    font-family: Consolas, Monaco, monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-view-link {
+    flex-shrink: 0;
+    color: #2271b1;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-view-link:hover {
+    text-decoration: underline;
+}
+
+/* Variant B uses its own accent for the view link */
+.toplevel_page_landing-ab-test-settings .lab-variant-b .lab-view-link {
+    color: #d63638;
+}
+
+/* --- Descriptions -------------------------------------- */
+.toplevel_page_landing-ab-test-settings .description {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    color: #646970;
+    margin-top: 6px;
+    font-style: normal;
+}
+
+/* --- Selects ------------------------------------------- */
+.toplevel_page_landing-ab-test-settings select:not([multiple]) {
+    box-sizing: border-box;
+    /* min(): never force a select wider than its container. */
+    min-width: min(420px, 100%);
+    max-width: 100%;
+    text-overflow: ellipsis;
+    padding: 8px 32px 8px 12px;
+    border: 1px solid #c3c4c7;
+    border-radius: 6px;
+    background-color: #fff;
+    font-size: 14px;
+    line-height: 1.4;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.toplevel_page_landing-ab-test-settings select:not([multiple]):hover {
+    border-color: #8c8f94;
+}
+
+.toplevel_page_landing-ab-test-settings select:not([multiple]):focus {
+    border-color: #2271b1;
+    box-shadow: 0 0 0 3px rgba(34, 113, 177, 0.15);
+    outline: none;
+}
+
+/* --- Country multi-select ------------------------------ */
+.toplevel_page_landing-ab-test-settings select[multiple] {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    min-height: 220px;
+    margin-top: 6px;
+    padding: 6px;
+    border: 1px solid #c3c4c7;
+    border-radius: 6px;
+    background: #fafafa;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.toplevel_page_landing-ab-test-settings select[multiple] option {
+    padding: 6px 10px;
+    border-radius: 4px;
+}
+
+.toplevel_page_landing-ab-test-settings select[multiple] option:checked {
+    background: linear-gradient(0deg, #2271b1 0%, #2271b1 100%);
+    color: #fff;
+    font-weight: 500;
+}
+
+/* "Countries for Variant X" label */
+.toplevel_page_landing-ab-test-settings td > label[for*="_countries"] {
+    display: block;
+    margin-top: 18px;
+    margin-bottom: 4px;
+    font-size: 13px;
+    color: #1d2327;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* --- Campaign status toggle ---------------------------- */
+/* Gutenberg-style ToggleControl re-created in pure CSS.
+   Keeps a real <input type="checkbox"> for form submission. */
+.toplevel_page_landing-ab-test-settings .lab-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-toggle input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    width: 0;
+    height: 0;
+    margin: 0;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-toggle-track {
+    position: relative;
+    display: inline-block;
+    width: 36px;
+    height: 18px;
+    background: #fff;
+    border: 1px solid #1e1e1e;
+    border-radius: 9px;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    flex-shrink: 0;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-toggle-track::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 3px;
+    width: 10px;
+    height: 10px;
+    background: #1e1e1e;
+    border-radius: 50%;
+    transform: translateY(-50%);
+    transition: left 0.15s ease, background 0.15s ease;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-toggle input:checked + .lab-toggle-track {
+    background: #2271b1;
+    border-color: #2271b1;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-toggle input:checked + .lab-toggle-track::before {
+    left: 21px;
+    background: #fff;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-toggle input:focus-visible + .lab-toggle-track {
+    box-shadow: 0 0 0 3px rgba(34, 113, 177, 0.25);
+    outline: none;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-toggle:hover .lab-toggle-track {
+    border-color: #2271b1;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-toggle-text {
+    font-size: 14px;
+    color: #1d2327;
+    font-weight: 500;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-toggle-text small {
+    color: #646970;
+    font-weight: 400;
+    margin-left: 4px;
+}
+
+/* --- Submit row ---------------------------------------- */
+.toplevel_page_landing-ab-test-settings .submit {
+    padding: 20px 0 0;
+    margin: 0;
+}
+
+.toplevel_page_landing-ab-test-settings .button-primary {
+    padding: 0 20px;
+    height: 38px;
+    line-height: 36px;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 6px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.toplevel_page_landing-ab-test-settings .button-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* --- Horizontal divider between save & toggle forms ---- */
+.toplevel_page_landing-ab-test-settings .wrap > hr {
+    border: none;
+    height: 1px;
+    background: transparent;
+    margin: 24px 0 0;
+}
+
+/* --- Start/Stop campaign button ------------------------ */
+.toplevel_page_landing-ab-test-settings form:nth-of-type(2) {
+    background: transparent;
+    border: none;
+    padding: 0;
+    box-shadow: none;
+    margin-top: 16px;
+}
+
+.toplevel_page_landing-ab-test-settings form:nth-of-type(2) .button {
+    padding: 0 24px;
+    height: 42px;
+    line-height: 40px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 6px;
+}
+
+.toplevel_page_landing-ab-test-settings form:nth-of-type(2) .button-primary {
+    background: #00a32a;
+    border-color: #008a20;
+    color: #fff;
+}
+
+.toplevel_page_landing-ab-test-settings form:nth-of-type(2) .button-primary:hover {
+    background: #008a20;
+    border-color: #007017;
+}
+
+.toplevel_page_landing-ab-test-settings form:nth-of-type(2) .button.delete {
+    background: #d63638;
+    border: 1px solid #b32d2e;
+    color: #fff;
+    text-shadow: none;
+}
+
+.toplevel_page_landing-ab-test-settings form:nth-of-type(2) .button.delete:hover {
+    background: #b32d2e;
+    border-color: #8a1f20;
+    color: #fff;
+}
+
+/* --- Current configuration card ------------------------ */
+.toplevel_page_landing-ab-test-settings h2 {
+    margin-top: 32px;
+    margin-bottom: 12px;
+    font-size: 18px;
+    color: #1d2327;
+}
+
+.toplevel_page_landing-ab-test-settings h2 + ul {
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-radius: 10px;
+    padding: 18px 24px;
+    margin: 0;
+    list-style: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.toplevel_page_landing-ab-test-settings h2 + ul li {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f0f1;
+    font-size: 13px;
+    color: #50575e;
+}
+
+.toplevel_page_landing-ab-test-settings h2 + ul li:last-child {
+    border-bottom: none;
+}
+
+.toplevel_page_landing-ab-test-settings h2 + ul strong {
+    color: #1d2327;
+    font-weight: 600;
+}
+
+/* Status pill: match "Active" / "Inactive" text */
+.toplevel_page_landing-ab-test-settings h2 + ul li:last-child {
+    align-items: center;
+}
+
+.toplevel_page_landing-ab-test-settings h2 + ul li:last-child::after {
+    content: "";
+}
+
+/* =========================================================
+   Phase 3 — UX enhancements
+   ========================================================= */
+
+/* --- Hide country fields in Random mode -----------------
+   Uses the modern :has() selector to react to the currently
+   selected <option> in #redirection_method. When the user
+   switches between Random and Geo, the browser re-evaluates
+   this rule live — no JS involved.
+   -------------------------------------------------------- */
+.toplevel_page_landing-ab-test-settings .wrap:has(#redirection_method option[value="random"]:checked) .lab-variant-field--countries,
+.toplevel_page_landing-ab-test-settings .wrap:has(#redirection_method option[value="random"]:checked) .lab-geo-only,
+.toplevel_page_landing-ab-test-settings .wrap:has(#redirection_method option[value="geo"]:checked) .lab-random-only {
+    display: none;
+}
+
+/* --- Duplicate-page warning -----------------------------
+   Rendered hidden server-side (hidden attribute). admin.js
+   removes the `hidden` attribute when it detects a conflict
+   between the three page selects.
+   -------------------------------------------------------- */
+.toplevel_page_landing-ab-test-settings .lab-duplicate-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 16px;
+    margin: 20px 0;
+    background: #fcf0f1;
+    border: 1px solid #d63638;
+    border-left-width: 4px;
+    border-radius: 6px;
+    color: #8a1f20;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-duplicate-warning::before {
+    content: "⚠";
+    font-size: 16px;
+    flex-shrink: 0;
+    line-height: 1.2;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-duplicate-warning[hidden] {
+    display: none !important;
+}
+
+/* =========================================================
+   Country picker (chip-style dropdown)
+   ---------------------------------------------------------
+   admin.js builds this DOM next to each <select multiple>
+   and visually hides the native control. Classes follow BEM
+   so it's obvious which rules belong to the picker.
+   ========================================================= */
+
+/* The native <select multiple> is kept in the DOM for form
+   submission but visually taken out of the layout. We don't
+   use display:none because that would also skip it during
+   serialization in some older browsers. */
+.toplevel_page_landing-ab-test-settings .lab-countrybox-native-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-height: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox {
+    position: relative;
+    width: 100%;
+}
+
+/* --- Trigger (the "closed" pill the user clicks) --------- */
+.toplevel_page_landing-ab-test-settings .lab-countrybox__trigger {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 10px;
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+    font-size: 13px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__trigger:hover {
+    border-color: #8c8f94;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__trigger:focus-visible,
+.toplevel_page_landing-ab-test-settings .lab-countrybox.is-open .lab-countrybox__trigger {
+    border-color: #2271b1;
+    box-shadow: 0 0 0 3px rgba(34, 113, 177, 0.15);
+    outline: none;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__placeholder {
+    color: #8c8f94;
+    font-style: italic;
+}
+
+/* Individual selected-country chip inside the trigger. */
+.toplevel_page_landing-ab-test-settings .lab-countrybox__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px 2px 8px;
+    background: #f0f6fc;
+    border: 1px solid #c5d9ec;
+    border-radius: 12px;
+    font-size: 12px;
+    color: #1d2327;
+    max-width: 180px;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__chip-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The ✕ button inside a chip. Styled to look like an icon. */
+.toplevel_page_landing-ab-test-settings .lab-countrybox__chip-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    color: #50575e;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__chip-remove:hover {
+    background: #d63638;
+    color: #fff;
+}
+
+/* "+N more" indicator at the end when we hit CHIP_LIMIT in JS. */
+.toplevel_page_landing-ab-test-settings .lab-countrybox__more {
+    font-size: 12px;
+    color: #50575e;
+    padding: 2px 6px;
+    background: #f0f0f1;
+    border-radius: 10px;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__caret {
+    color: #50575e;
+    font-size: 10px;
+    flex-shrink: 0;
+}
+
+/* --- Panel (the dropdown that opens below the trigger) --- */
+.toplevel_page_landing-ab-test-settings .lab-countrybox__panel {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 10;
+    max-height: 340px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__panel[hidden] {
+    display: none !important;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__search {
+    margin: 10px;
+    padding: 6px 10px;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+    font-size: 13px;
+    width: calc(100% - 20px);
+    box-sizing: border-box;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__search:focus {
+    border-color: #2271b1;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(34, 113, 177, 0.2);
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 6px 6px;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    color: #1d2327;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__item:hover {
+    background: #f6f7f7;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__item input[type="checkbox"] {
+    margin: 0;
+    transform: none;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__item--hidden {
+    display: none;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__empty {
+    padding: 20px;
+    color: #8c8f94;
+    text-align: center;
+    font-size: 13px;
+    font-style: italic;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-countrybox__empty[hidden] {
+    display: none;
+}
+
+/* =========================================================
+   Phase 5 — Analytics page
+   ---------------------------------------------------------
+   These rules are UNSCOPED (no .toplevel_page_… prefix) so
+   they work on the Analytics submenu page too, whose body
+   class differs from the Settings page. The .lab-* prefix
+   means they only ever match our plugin's markup anyway.
+   ========================================================= */
+
+/* The variant badge is shared between Settings and Analytics
+   pages, so we re-declare without the scope prefix here. The
+   scoped rules in the Settings section still apply — these
+   duplicates cover the Analytics page only. */
+.lab-stat-card .lab-variant-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    flex-shrink: 0;
+}
+.lab-stat-card.lab-variant-a .lab-variant-badge { background: #2271b1; }
+.lab-stat-card.lab-variant-b .lab-variant-badge { background: #d63638; }
+
+/* --- Campaign header strip ----------------------------- */
+.lab-campaign-header {
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-radius: 10px;
+    padding: 14px 20px;
+    margin: 16px 0 24px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    font-size: 13px;
+    color: #50575e;
+}
+
+.lab-campaign-header__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.lab-campaign-header__row strong {
+    color: #1d2327;
+    font-weight: 600;
+}
+
+.lab-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+.lab-status--active {
+    background: #edfaef;
+    color: #007a1f;
+    border: 1px solid #c6ebcd;
+}
+
+.lab-status--inactive {
+    background: #f0f0f1;
+    color: #50575e;
+    border: 1px solid #dcdcde;
+}
+
+.lab-status--draft {
+    background: #fcf9e8;
+    color: #8a6d00;
+    border: 1px solid #f0e2a8;
+}
+
+/* --- Stop test button + "you changed a running test" choice --- */
+.lab-button-stop.button {
+    color: #b32d2e;
+    border-color: #b32d2e;
+}
+
+.lab-button-stop.button:hover,
+.lab-button-stop.button:focus {
+    color: #fff;
+    background: #b32d2e;
+    border-color: #b32d2e;
+}
+
+.lab-change-mode {
+    margin: 20px 0 0;
+}
+
+.lab-change-mode label {
+    display: inline-flex;
+    gap: 6px;
+    align-items: flex-start;
+}
+
+.lab-change-mode input[type="radio"] {
+    margin-top: 2px;
+}
+
+/* --- Date-range filter bar ----------------------------- */
+.lab-analytics-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 20px;
+}
+
+.lab-analytics-filter label {
+    font-weight: 600;
+    color: #1d2327;
+}
+
+/* --- Stat cards grid ----------------------------------- */
+.lab-stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.lab-stat-card {
+    position: relative;
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-radius: 10px;
+    padding: 20px 24px 24px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    overflow: hidden;
+}
+
+.lab-stat-card__header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.lab-stat-card__title h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.lab-stat-card__page {
+    font-size: 12px;
+    color: #646970;
+    margin-top: 2px;
+    word-break: break-all;
+}
+
+/* --- Individual metric blocks -------------------------- */
+.lab-stat-card__metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+/* The highlight metric (CR%) takes the full width below the
+   two basic metrics. Visual hierarchy: it's the number the
+   admin actually cares about. */
+.lab-stat-metric--highlight {
+    grid-column: 1 / -1;
+    background: #f6f7f7;
+    border-radius: 6px;
+    padding: 14px 16px;
+    border: 1px solid #e0e0e0;
+}
+
+.lab-stat-metric {
+    padding: 4px 0;
+}
+
+.lab-stat-metric__label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #646970;
+    font-weight: 600;
+}
+
+.lab-stat-metric__value {
+    font-size: 26px;
+    font-weight: 700;
+    color: #1d2327;
+    line-height: 1.2;
+    margin-top: 4px;
+}
+
+.lab-stat-metric--highlight .lab-stat-metric__value {
+    font-size: 32px;
+}
+
+/* --- Footer note --------------------------------------- */
+.lab-analytics-note {
+    margin: 24px 0 0;
+    padding: 12px 16px;
+    background: #f6f7f7;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #50575e;
+    line-height: 1.5;
+}
+
+/* =========================================================
+   Phase 6 — Admin tools (Settings page)
+   ---------------------------------------------------------
+   Scoped to the Settings page body class. The inner .lab-tool
+   blocks are styled like mini-cards so each tool reads as an
+   independent action.
+   ========================================================= */
+
+.toplevel_page_landing-ab-test-settings .lab-admin-tools {
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-radius: 10px;
+    padding: 4px 24px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.toplevel_page_landing-ab-test-settings .lab-tool {
+    padding: 20px 0;
+    border-bottom: 1px solid #f0f0f1;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-tool:last-child {
+    border-bottom: none;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-tool h3 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-tool p.description {
+    margin: 0 0 12px;
+    max-width: 640px;
+}
+
+/* Forms inside .lab-tool are action-triggers (Reset my cookies,
+   etc.) — they inherit the generic form card styling unless we
+   strip it, which creates a nested-box look. */
+.toplevel_page_landing-ab-test-settings .lab-tool form {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    margin: 0;
+}
+
+/* Row with [label] [select] [link] for the preview tools. */
+.toplevel_page_landing-ab-test-settings .lab-tool__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.toplevel_page_landing-ab-test-settings .lab-tool__row label {
+    font-weight: 600;
+    color: #1d2327;
+}
+
+/* Disabled-link state for the "Open preview" button while no
+   option is selected. pointer-events:none prevents clicks; opacity
+   signals it's not interactive. Removed by admin.js when a value
+   is chosen in the paired <select>. */
+.toplevel_page_landing-ab-test-settings .button.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+    cursor: not-allowed;
+}
+
+/* =========================================================
+   Phase 6 — Danger zone (Analytics page)
+   ---------------------------------------------------------
+   Unscoped — lives on the Analytics admin page whose body
+   class differs. The .lab-* prefix keeps collisions in check.
+   ========================================================= */
+
+.lab-danger-zone {
+    margin: 32px 0 0;
+    padding: 20px 24px;
+    background: #fef7f7;
+    border: 1px solid #f0c4c5;
+    border-left: 4px solid #d63638;
+    border-radius: 10px;
+}
+
+.lab-danger-zone h2 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    color: #8a1f20;
+}
+
+.lab-danger-zone p.description {
+    margin: 0 0 12px;
+    color: #50575e;
+    max-width: 640px;
+}
+
+/* --- Responsive ---------------------------------------- */
+@media (max-width: 900px) {
+    .toplevel_page_landing-ab-test-settings .lab-variants-grid {
+        grid-template-columns: 1fr;
+    }
+    .lab-stats-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 782px) {
+    .toplevel_page_landing-ab-test-settings select:not([multiple]),
+    .toplevel_page_landing-ab-test-settings select[multiple] {
+        min-width: 100%;
+        width: 100%;
+    }
+
+    .toplevel_page_landing-ab-test-settings h2 + ul li {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+}
+
+
+/* =============================================================================
+   Stop dialog (Settings)
+   ========================================================================== */
+.lab-stop-dialog {
+	max-width: 520px;
+	width: calc(100% - 40px);
+	border: 0;
+	border-radius: 8px;
+	padding: 20px 24px;
+	box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+}
+.lab-stop-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.lab-stop-dialog h2 { margin-top: 0; }
+.lab-stop-dialog__stats { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.lab-stop-dialog__stats th,
+.lab-stop-dialog__stats td { padding: 6px 8px; text-align: right; border-bottom: 1px solid #f0f0f1; }
+.lab-stop-dialog__stats th[scope="row"],
+.lab-stop-dialog__stats thead th:first-child { text-align: left; }
+.lab-stop-dialog__winner { margin: 12px 0; }
+.lab-stop-dialog__winner legend { font-weight: 600; margin-bottom: 6px; }
+.lab-stop-dialog__winner label { display: inline-block; margin-right: 14px; }
+.lab-stop-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* =============================================================================
+   History
+   ========================================================================== */
+.lab-history__intro { max-width: 760px; color: #50575e; }
+.lab-history__filter { margin: 8px 0 12px; }
+.lab-history-table td { vertical-align: top; }
+.lab-history-table .num { text-align: right; white-space: nowrap; }
+.lab-history__name { font-weight: 600; font-size: 14px; margin-right: 6px; }
+.lab-history__method { color: #646970; font-size: 12px; margin-top: 4px; }
+.lab-history__current {
+	display: inline-block; margin-left: 4px; font-size: 11px; color: #2271b1;
+	border: 1px solid #c5d9ed; border-radius: 10px; padding: 0 6px;
+}
+.lab-history__variant {
+	display: inline-block; width: 16px; height: 16px; line-height: 16px; border-radius: 50%;
+	color: #fff; font-size: 10px; font-weight: 700; text-align: center; margin-left: 4px;
+}
+.lab-history__variant--a { background: #2271b1; }
+.lab-history__variant--b { background: #d63638; }
+.lab-history__sep { color: #a7aaad; margin: 0 2px; }
+.lab-history__win { font-weight: 700; color: #00a32a; }
+.lab-history__win::before { content: "★ "; }
+.lab-history .lab-status { vertical-align: middle; }
+.lab-empty {
+	background: #fff; border: 1px dashed #c3c4c7; border-radius: 8px;
+	padding: 24px; max-width: 640px; text-align: center;
+}
+.lab-history__back { margin: 12px 0 0; }
+.lab-history-detail__title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lab-history-setup { margin: 8px 0 16px; border-collapse: collapse; }
+.lab-history-setup th { text-align: left; padding: 4px 16px 4px 0; color: #50575e; font-weight: 600; }
+.lab-history-setup td { padding: 4px 0; }
+.lab-history__results-note { font-size: 13px; font-weight: 400; color: #646970; }
+.lab-history__unlisted { color: #50575e; }
+.lab-outcome { background: #fff; border: 1px solid #dcdcde; border-radius: 8px; padding: 16px 20px; max-width: 760px; }
+.lab-outcome fieldset { margin: 8px 0 12px; }
+.lab-outcome__choice { display: inline-block; margin: 4px 16px 0 0; }
+.lab-history-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lab-inline-form { display: inline; margin: 0; }
+.lab-history-detail .lab-danger-zone { margin-top: 32px; max-width: 760px; }
+.lab-history__notes { color: #646970; font-size: 12px; margin-top: 4px; max-width: 260px; }
+.lab-stop-dialog__apply .description { display: block; margin: 2px 0 0 24px; }
+.lab-history__applied { color: #00a32a; border-color: #b8e6bf; }
+.lab-winner-live { max-width: 760px; }
+
+/* =============================================================================
+   Settings: three steps, help tips, conversion box, page search
+   ========================================================================== */
+.toplevel_page_landing-ab-test-settings .lab-step { padding: 8px 0 20px; border-bottom: 1px solid #f0f0f1; }
+.toplevel_page_landing-ab-test-settings .lab-step:last-of-type { border-bottom: 0; }
+.toplevel_page_landing-ab-test-settings .lab-step__title {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 16px; margin: 16px 0 4px;
+}
+.lab-step__num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #1d2327; color: #fff; font-size: 13px; font-weight: 600;
+}
+.toplevel_page_landing-ab-test-settings .lab-variant-card--countries .lab-variant-field--countries { margin-top: 0; }
+
+/* "?" help tip: hover or keyboard focus shows the text. */
+.lab-help {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; margin-left: 6px; border-radius: 50%;
+    border: 1px solid #8c8f94; color: #50575e; font-size: 11px; font-weight: 600;
+    cursor: help; vertical-align: middle;
+}
+.lab-help:focus { outline: 2px solid #2271b1; outline-offset: 1px; }
+.lab-help:hover::after,
+.lab-help:focus::after {
+    content: attr(data-tip);
+    position: absolute; z-index: 100; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+    width: 280px; padding: 8px 10px; border-radius: 4px;
+    background: #1d2327; color: #fff; font-size: 12px; font-weight: 400; line-height: 1.5;
+    text-align: left; white-space: normal;
+}
+
+/* Advanced (proxy). */
+.lab-advanced { margin: 16px 0 0; }
+.lab-advanced summary { cursor: pointer; color: #2271b1; font-weight: 600; }
+.lab-advanced[open] summary { margin-bottom: 8px; }
+
+/* Step 3: conversion tracking. */
+.lab-conversion__code { display: flex; align-items: center; gap: 8px; }
+.lab-conversion__code code { font-size: 14px; padding: 4px 8px; }
+.lab-conversion__status { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lab-conversion__status--ok .dashicons { color: #00a32a; }
+.lab-conversion__status--missing .dashicons { color: #dba617; }
+
+/* Page search box (added by admin.js on long page lists). */
+.lab-page-search { display: block; width: 100%; max-width: 420px; margin-bottom: 6px; }
+.lab-geoip-error { color: #b32d2e; display: flex; gap: 6px; align-items: center; }
+.lab-geoip-credit { color: #646970; font-size: 12px; margin-top: 12px; }
+
+/* -----------------------------------------------------------------------------
+ *  Analytics: verdict, warnings, leader (Phase 9)
+ * -------------------------------------------------------------------------- */
+.lab-analytics .notice.inline { margin: 0 0 16px; }
+.lab-campaign-header__when { color: #646970; }
+.lab-verdict {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-left: 4px solid #8c8f94;
+	border-radius: 8px;
+	padding: 16px 20px;
+	margin: 0 0 20px;
+}
+.lab-verdict--winner  { border-left-color: #00a32a; }
+.lab-verdict--leading { border-left-color: #dba617; }
+.lab-verdict--early,
+.lab-verdict--tie     { border-left-color: #8c8f94; }
+.lab-verdict__title { margin: 0 0 6px; font-size: 18px; line-height: 1.4; }
+.lab-verdict__body  { margin: 0; font-size: 14px; max-width: 75ch; }
+.lab-verdict__confidence { margin: 10px 0 0; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.lab-verdict__range { margin: 8px 0 0; color: #646970; }
+.lab-analytics-filter__fixed { color: #646970; margin-right: 8px; }
+.lab-stat-card__leader {
+	display: inline-block;
+	margin-left: 8px;
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: #edfaef;
+	color: #00631c;
+	font-size: 12px;
+	font-weight: 600;
+	vertical-align: middle;
+}
+.lab-stat-card--leader { box-shadow: 0 0 0 2px #00a32a33; }
+.lab-analytics-stayed { margin: 16px 0 0; color: #3c434a; }
+details.lab-analytics-note > summary { cursor: pointer; font-weight: 600; }
+details.lab-analytics-note > p { margin: 8px 0 0; }
+.lab-analytics-links { margin-top: 16px; }
+
+/* -----------------------------------------------------------------------------
+ *  Analytics + History: trend and country tables (Phase 10)
+ *  Plain WordPress tables; bars are CSS widths, the number is always shown.
+ * -------------------------------------------------------------------------- */
+.lab-detail { margin: 28px 0 0; }
+.lab-detail > h2 { margin: 0 0 4px; font-size: 16px; }
+.lab-detail > .description { margin: 0 0 10px; max-width: 80ch; }
+.lab-table-scroll {
+	max-height: 440px;
+	overflow: auto;
+	border: 1px solid #c3c4c7;
+	border-radius: 6px;
+	background: #fff;
+}
+.lab-table-scroll .widefat { border: 0; }
+.lab-table-scroll thead th {
+	position: sticky;
+	top: 0;
+	background: #f6f7f7;
+	z-index: 1;
+	box-shadow: inset 0 -1px 0 #c3c4c7;
+}
+.lab-detail .widefat th[scope="row"] { font-weight: 600; white-space: nowrap; }
+.lab-detail .widefat .num { text-align: right; font-variant-numeric: tabular-nums; }
+.lab-bar-cell { position: relative; min-width: 140px; }
+.lab-bar-track {
+	display: inline-block;
+	width: calc(100% - 64px);
+	min-width: 60px;
+	margin-right: 8px;
+	vertical-align: middle;
+	line-height: 0;
+}
+.lab-bar {
+	display: inline-block;
+	height: 10px;
+	min-width: 2px;
+	border-radius: 0 5px 5px 0;
+}
+.lab-bar--a     { background: #2271b1; }
+.lab-bar--b     { background: #d63638; }
+.lab-bar--share { background: #8c8f94; }
+.lab-bar-cell__value { font-variant-numeric: tabular-nums; vertical-align: middle; }
+@media (forced-colors: active) {
+	.lab-bar { background: CanvasText; }
+}
